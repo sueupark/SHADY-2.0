@@ -1,0 +1,42 @@
+# Copy to config/shady.local.yaml when a later phase needs runtime config.
+# shady.local.yaml is gitignored only if you name secrets there; this example has none.
+# Values below are design placeholders, not measurements from hardware.
+
+project: shady-2.0
+phase: 8
+
+data:
+  # Every recorded sample must set one of: real | simulated | synthetic
+  allowed_origins: [real, simulated, synthetic]
+  real_dir: data/real
+  simulated_dir: data/simulated
+  synthetic_dir: data/synthetic
+
+safety:
+  # Stay false until a measured stroke and a tested sweep volume exist.
+  # While false, the safety gate refuses EXTEND.
+  calibrated: false
+  min_extension_mm: 0
+  max_extension_mm: null
+  # ML may not extend unless it supplies a confidence at or above this value.
+  # User EXTEND still cannot bypass presence, sensor health, or calibration.
+  min_ml_confidence_to_extend: 0.7
+
+perception:
+  status: offline
+  detector: yolo11n
+
+slam:
+  status: blocked_on_this_machine
+  reason: "ROS 2, Gazebo, and Docker are not installed. Free disk is too low for those installs."
+
+hardware:
+  status: bench_disabled
+  devices:
+    - ESP32-S3
+    - VEML7700
+    - BME280
+    - LD2410C
+    - BTS7960
+    - "12V linear actuator"
+  pin_map: null

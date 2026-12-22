@@ -1,0 +1,19 @@
+# Direct dependencies for detection, tracking, and the occupancy map.
+# Target machine: macOS 13 arm64, Python 3.10 (see README).
+# Exact versions that imported successfully are written to requirements.lock.txt
+# after installation. Do not install this file into /usr/bin/python3.
+
+numpy>=1.26
+opencv-python>=4.10,<5
+matplotlib>=3.8
+pandas>=2.2
+PyYAML>=6.0
+scipy>=1.11
+ultralytics>=8.3
+
+scikit-learn==1.7.2
+fastapi==0.115.14
+pydantic>=2,<3
+uvicorn==0.34.3
+httpx==0.28.1
+joblib>=1.4

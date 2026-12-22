@@ -1,0 +1,10 @@
+# CPU simulation and the saved crosswalk forest only. No camera or hardware stack.
+fastapi==0.115.14
+uvicorn==0.34.3
+pydantic==2.14.4
+PyYAML==6.0.5
+numpy==2.2.6
+scipy==1.15.3
+pandas==2.3.3
+scikit-learn==1.7.2
+joblib==1.6.0

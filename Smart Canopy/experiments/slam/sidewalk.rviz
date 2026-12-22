@@ -1,0 +1,29 @@
+Visualization Manager:
+  Global Options:
+    Fixed Frame: map
+    Background Color: 32; 45; 50
+  Displays:
+    - Class: rviz_default_plugins/Map
+      Name: Sidewalk
+      Enabled: true
+      Topic:
+        Value: /map
+        Durability Policy: Volatile
+        Reliability Policy: Reliable
+    - Class: rviz_default_plugins/Path
+      Name: Estimated path
+      Enabled: true
+      Color: 255; 115; 25
+      Line Style: Billboards
+      Line Width: 0.06
+      Topic:
+        Value: /trajectory
+    - Class: rviz_default_plugins/TF
+      Enabled: true
+      Name: Frames
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Scale: 55
+      X: 5
+      Y: 0

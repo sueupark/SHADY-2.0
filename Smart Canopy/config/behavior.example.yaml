@@ -1,0 +1,5 @@
+speed_mps: 0.3
+dwell_s: 2
+window_s: 1
+loss_s: 1
+tolerance_m: 0.2

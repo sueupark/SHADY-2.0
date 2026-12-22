@@ -1,0 +1,31 @@
+{
+  "origin": "simulated",
+  "scene": {
+    "session": "report",
+    "lux": 87500.0,
+    "temperature": 31.0,
+    "humidity": 57.0,
+    "rain": 0.0,
+    "wind": 3.0,
+    "arrivals": 12,
+    "red": 24,
+    "manual": null,
+    "blocked": false,
+    "fault": false,
+    "replay": false,
+    "empty": false,
+    "save": false,
+    "reset": false,
+    "paused": false
+  },
+  "step_s": 0.25,
+  "first_recognition_s": 5.0,
+  "first_deployment_above_5_s": 6.75,
+  "request_to_deployment_s": 0.25,
+  "recognition_to_deployment_s": 1.75,
+  "classified_waiter_seconds": 128.0,
+  "uncovered_waiter_seconds": 3.0,
+  "covered_pct": 97.65625,
+  "empty_deployment_s": 2.0,
+  "deployment_travel_pp": 153.13663004584302
+}

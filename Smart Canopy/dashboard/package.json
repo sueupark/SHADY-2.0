@@ -1,0 +1,19 @@
+{
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit && esbuild src.tsx --bundle --minify --outfile=dist/app.js && cp index.html dist/",
+    "crosswalk": "tsc --noEmit && esbuild crosswalk/App.tsx --bundle --minify --outfile=crosswalk-dist/app.js && cp crosswalk/index.html crosswalk-dist/"
+  },
+  "dependencies": {
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "devDependencies": {
+    "@types/react": "19",
+    "@types/react-dom": "19",
+    "esbuild": "0.25.12",
+    "playwright-core": "^1.56.1",
+    "prettier": "^3.5.3",
+    "typescript": "5.9.3"
+  }
+}

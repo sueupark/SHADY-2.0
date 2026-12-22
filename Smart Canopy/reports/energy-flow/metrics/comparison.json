@@ -1,0 +1,230 @@
+{
+  "origin": "simulated",
+  "seed": 2027,
+  "cycles": 30,
+  "cycle_s": 60,
+  "step_s": 0.25,
+  "power_w": 60,
+  "start_j": 3,
+  "rate_pct_s": 35,
+  "projection_m": 2,
+  "settings": {
+    "vacancy_s": 30.0,
+    "hold_s": 300.0,
+    "idle_s": 600.0,
+    "deadband": 10.0,
+    "reverse_margin": 5.0,
+    "smoothing_s": 6.0,
+    "confirm_s": 2.0,
+    "rain_s": 5.0,
+    "memory_cycles": 3,
+    "movement_penalty": 0.12
+  },
+  "overall": {
+    "Fixed": {
+      "coverage_pct": 96.47844356184885,
+      "mean_coverage_pct": 96.48266683566766,
+      "need_coverage_pct": 96.38185129988409,
+      "waiting_person_s": 21716.25,
+      "covered_person_s": 20951.5,
+      "movements": 18,
+      "travel_pp": 800.0,
+      "travel_m": 16.0,
+      "unnecessary_s": 3332.25,
+      "empty_s": 3206.25,
+      "estimated_wh": 0.395952380952381
+    },
+    "Reactive": {
+      "coverage_pct": 86.37656133080067,
+      "mean_coverage_pct": 75.10888861861673,
+      "need_coverage_pct": 88.74577153265678,
+      "waiting_person_s": 21716.25,
+      "covered_person_s": 18757.75,
+      "movements": 1671,
+      "travel_pp": 12527.053020130137,
+      "travel_m": 250.54106040260274,
+      "unnecessary_s": 96.5,
+      "empty_s": 96.5,
+      "estimated_wh": 7.357763342919113
+    },
+    "Adaptive": {
+      "coverage_pct": 95.26736890577332,
+      "mean_coverage_pct": 94.12074289442944,
+      "need_coverage_pct": 95.14938613299269,
+      "waiting_person_s": 21716.25,
+      "covered_person_s": 20688.5,
+      "movements": 36,
+      "travel_pp": 1128.75,
+      "travel_m": 22.575,
+      "unnecessary_s": 1770.0,
+      "empty_s": 1644.0,
+      "estimated_wh": 0.5675
+    }
+  },
+  "scenarios": {
+    "Sunny": {
+      "Fixed": {
+        "coverage_pct": 99.9735659529474,
+        "mean_coverage_pct": 99.86089030206678,
+        "need_coverage_pct": 99.9735659529474,
+        "waiting_person_s": 6620.25,
+        "covered_person_s": 6618.5,
+        "movements": 3,
+        "travel_pp": 100.0,
+        "travel_m": 2.0,
+        "unnecessary_s": 542.0,
+        "empty_s": 542.0,
+        "estimated_wh": 0.050119047619047626
+      },
+      "Reactive": {
+        "coverage_pct": 92.03202295985801,
+        "mean_coverage_pct": 78.73937932761463,
+        "need_coverage_pct": 92.03202295985801,
+        "waiting_person_s": 6620.25,
+        "covered_person_s": 6092.75,
+        "movements": 485,
+        "travel_pp": 4153.014363967368,
+        "travel_m": 83.06028727934736,
+        "unnecessary_s": 32.0,
+        "empty_s": 32.0,
+        "estimated_wh": 2.3817925542701746
+      },
+      "Adaptive": {
+        "coverage_pct": 99.55062120010574,
+        "mean_coverage_pct": 99.3835933541816,
+        "need_coverage_pct": 99.55062120010574,
+        "waiting_person_s": 6620.25,
+        "covered_person_s": 6590.5,
+        "movements": 4,
+        "travel_pp": 96.25,
+        "travel_m": 1.925,
+        "unnecessary_s": 537.0,
+        "empty_s": 537.0,
+        "estimated_wh": 0.049166666666666664
+      }
+    },
+    "Rain": {
+      "Fixed": {
+        "coverage_pct": 99.7168642718103,
+        "mean_coverage_pct": 99.05429071803853,
+        "need_coverage_pct": 99.7168642718103,
+        "waiting_person_s": 4238.25,
+        "covered_person_s": 4226.25,
+        "movements": 3,
+        "travel_pp": 100.0,
+        "travel_m": 2.0,
+        "unnecessary_s": 1086.25,
+        "empty_s": 1086.25,
+        "estimated_wh": 0.050119047619047626
+      },
+      "Reactive": {
+        "coverage_pct": 92.31994337285437,
+        "mean_coverage_pct": 82.25744249912375,
+        "need_coverage_pct": 92.31994337285437,
+        "waiting_person_s": 4238.25,
+        "covered_person_s": 3912.75,
+        "movements": 400,
+        "travel_pp": 2506.9192237119887,
+        "travel_m": 50.13838447423977,
+        "unnecessary_s": 19.75,
+        "empty_s": 19.75,
+        "estimated_wh": 1.5271043922438043
+      },
+      "Adaptive": {
+        "coverage_pct": 99.28036335751784,
+        "mean_coverage_pct": 97.97809895883451,
+        "need_coverage_pct": 99.28036335751784,
+        "waiting_person_s": 4238.25,
+        "covered_person_s": 4207.75,
+        "movements": 9,
+        "travel_pp": 300.0,
+        "travel_m": 6.0,
+        "unnecessary_s": 315.5,
+        "empty_s": 315.5,
+        "estimated_wh": 0.15035714285714283
+      }
+    },
+    "Intermittent": {
+      "Fixed": {
+        "coverage_pct": 99.84537531627777,
+        "mean_coverage_pct": 99.40434477925719,
+        "need_coverage_pct": 99.81526576538752,
+        "waiting_person_s": 3557.0,
+        "covered_person_s": 3551.5,
+        "movements": 3,
+        "travel_pp": 100.0,
+        "travel_m": 2.0,
+        "unnecessary_s": 1212.5,
+        "empty_s": 1086.5,
+        "estimated_wh": 0.050119047619047626
+      },
+      "Reactive": {
+        "coverage_pct": 78.14169243744729,
+        "mean_coverage_pct": 67.5648703083882,
+        "need_coverage_pct": 93.35796456461499,
+        "waiting_person_s": 3557.0,
+        "covered_person_s": 2779.5,
+        "movements": 324,
+        "travel_pp": 1937.3572015817626,
+        "travel_m": 38.74714403163525,
+        "unnecessary_s": 14.25,
+        "empty_s": 14.25,
+        "estimated_wh": 1.192551048372268
+      },
+      "Adaptive": {
+        "coverage_pct": 97.51897666572955,
+        "mean_coverage_pct": 95.71842254918637,
+        "need_coverage_pct": 97.11982534217819,
+        "waiting_person_s": 3557.0,
+        "covered_person_s": 3468.75,
+        "movements": 10,
+        "travel_pp": 240.0,
+        "travel_m": 4.8,
+        "unnecessary_s": 441.0,
+        "empty_s": 315.0,
+        "estimated_wh": 0.12261904761904761
+      }
+    },
+    "Wind gusts": {
+      "Fixed": {
+        "coverage_pct": 89.78872033695168,
+        "mean_coverage_pct": 89.99603017070265,
+        "need_coverage_pct": 89.78872033695168,
+        "waiting_person_s": 7300.75,
+        "covered_person_s": 6555.25,
+        "movements": 9,
+        "travel_pp": 500.0,
+        "travel_m": 10.0,
+        "unnecessary_s": 491.5,
+        "empty_s": 491.5,
+        "estimated_wh": 0.24559523809523812
+      },
+      "Reactive": {
+        "coverage_pct": 81.81008800465706,
+        "mean_coverage_pct": 71.7053311912383,
+        "need_coverage_pct": 81.81008800465706,
+        "waiting_person_s": 7300.75,
+        "covered_person_s": 5972.75,
+        "movements": 462,
+        "travel_pp": 3929.762230869018,
+        "travel_m": 78.59524461738036,
+        "unnecessary_s": 30.5,
+        "empty_s": 30.5,
+        "estimated_wh": 2.2563153480328655
+      },
+      "Adaptive": {
+        "coverage_pct": 87.95671677567373,
+        "mean_coverage_pct": 85.7731460679059,
+        "need_coverage_pct": 87.95671677567373,
+        "waiting_person_s": 7300.75,
+        "covered_person_s": 6421.5,
+        "movements": 13,
+        "travel_pp": 492.5,
+        "travel_m": 9.85,
+        "unnecessary_s": 476.5,
+        "empty_s": 476.5,
+        "estimated_wh": 0.24535714285714283
+      }
+    }
+  }
+}

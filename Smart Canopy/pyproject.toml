@@ -1,0 +1,39 @@
+[project]
+name = "shady"
+version = "0.2.0"
+description = "SHADY 2.0 adaptive sidewalk canopy software. Simulation first; hardware later."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "sue" }]
+dependencies = []
+
+[project.optional-dependencies]
+# Install these only when a phase starts and scripts/check_env.py reports enough free disk.
+# Pinned loosely on purpose. Phase 1 will record the exact versions that were tested.
+perception = [
+  "numpy>=1.26",
+  "opencv-python>=4.10,<5",
+  "matplotlib>=3.8",
+  "pandas>=2.2",
+  "PyYAML>=6.0",
+  "scipy>=1.11",
+  "ultralytics>=8.3",
+]
+decision = [
+  "scikit-learn==1.7.2",
+  "joblib>=1.4",
+  "matplotlib>=3.8",
+  "pandas>=2.2",
+]
+api = [
+  "fastapi==0.115.14",
+  "uvicorn==0.34.3",
+  "httpx==0.28.1",
+  "pydantic>=2.7",
+]
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,57 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+config/shady.local.yaml
+
+# Data, models, logs, and generated report artifacts
+data/real/**
+data/simulated/**
+data/synthetic/**
+!data/real/.gitkeep
+!data/simulated/.gitkeep
+!data/synthetic/.gitkeep
+models/**
+!models/README.md
+logs/**
+!logs/.gitkeep
+reports/figures/**
+reports/metrics/**
+!reports/figures/.gitkeep
+!reports/metrics/.gitkeep
+!reports/README.md
+
+# Frontend
+dashboard/node_modules/
+dashboard/dist/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Matplotlib cache if redirected into the repo
+.mplconfig/
+experiments/slam/output/
+firmware/.pio/
+firmware/include/local.h
+config/bench.local.json
+reports/crosswalk/baseline-source.tar.gz
+dashboard/crosswalk-dist/
+
+# Generated, separately uploadable public demo
+/render-upload/
+/SHADY-Render.zip

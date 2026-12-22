@@ -1,0 +1,176 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  background: #f1f5f3;
+  color: #183c39;
+  font: 15px system-ui;
+}
+header,
+.line,
+.metrics,
+.tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+header {
+  background: #103f3b;
+  color: white;
+  padding: 18px 5vw;
+  justify-content: start;
+}
+header small {
+  margin-left: auto;
+  color: #acf4ca;
+}
+strong {
+  font-size: 24px;
+  letter-spacing: 1px;
+}
+main {
+  display: grid;
+  grid-template-columns: 2.35fr 1fr;
+  gap: 22px;
+  max-width: 1340px;
+  padding: 26px;
+  margin: auto;
+}
+section {
+  background: white;
+  border: 1px solid #dfe7e3;
+  border-radius: 18px;
+  padding: 22px;
+  margin-bottom: 18px;
+}
+h2 {
+  margin: 0;
+  font-size: 20px;
+}
+h4 {
+  border-top: 1px solid #e7eeec;
+  padding-top: 18px;
+  margin-bottom: 14px;
+}
+svg {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  margin: 16px 0 8px;
+}
+em,
+.legend,
+small,
+p,
+.metrics {
+  font: 13px/1.6 system-ui;
+  color: #526c68;
+}
+.metrics {
+  margin: 22px 0;
+  flex-wrap: wrap;
+}
+.metrics strong {
+  display: block;
+  color: #133c37;
+  letter-spacing: -1px;
+  font-size: 28px;
+}
+.ok,
+.warn {
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  background: #def5e9;
+  color: #19674b;
+}
+.warn {
+  background: #ffedcf;
+  color: #904a10;
+}
+.tabs {
+  background: #eff3f2;
+  border-radius: 10px;
+  padding: 4px;
+  margin: 18px 0;
+}
+button {
+  flex: 1;
+  border: none;
+  padding: 12px;
+  background: transparent;
+  color: #42645d;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+button[aria-pressed="true"],
+.save {
+  background: #08786c;
+  color: white;
+}
+.save {
+  width: 100%;
+}
+label {
+  display: block;
+  margin: 16px 0;
+}
+b {
+  float: right;
+}
+input {
+  accent-color: #08786c;
+}
+input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: 12px 0 20px;
+}
+.charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+@media (max-width: 850px) {
+  main {
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    gap: 0;
+  }
+  article {
+    display: contents;
+  }
+  aside {
+    order: 1;
+  }
+  article section:last-child {
+    order: 2;
+  }
+  .charts {
+    grid-template-columns: 1fr;
+  }
+  header span {
+    display: none;
+  }
+  .metrics div {
+    width: 45%;
+  }
+  section {
+    padding: 15px;
+  }
+}
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.canopy {
+  background: #08786c;
+}
+.heat {
+  background: #ef8823;
+}

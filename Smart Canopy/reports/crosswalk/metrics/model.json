@@ -1,0 +1,128 @@
+{
+  "origin": "synthetic",
+  "seed": 2026,
+  "train": 8000,
+  "test": 2000,
+  "groups": 2000,
+  "site": {
+    "scene": [
+      0,
+      0,
+      16,
+      11
+    ],
+    "road": [
+      0,
+      0,
+      16,
+      6
+    ],
+    "side_road": [
+      12,
+      6,
+      4,
+      5
+    ],
+    "sidewalk": [
+      0,
+      6,
+      12,
+      5
+    ],
+    "waiting": [
+      4,
+      6.25,
+      3.5,
+      2.25
+    ],
+    "canopy": [
+      4.25,
+      6.5,
+      3,
+      2
+    ],
+    "crosswalk": [
+      7.8,
+      0,
+      2.2,
+      6
+    ],
+    "ramp": [
+      7.8,
+      6,
+      2.2,
+      1.5
+    ],
+    "route": [
+      0,
+      8.8,
+      12,
+      1.8
+    ],
+    "signal": [
+      10.45,
+      6.55
+    ],
+    "cell": 0.25,
+    "red_s": 24,
+    "walk_s": 14,
+    "wind_lock_mps": 12,
+    "rate_pct_s": 35
+  },
+  "features": [
+    "lux",
+    "temperature",
+    "humidity",
+    "rain",
+    "waiting",
+    "occupancy",
+    "spread",
+    "depth",
+    "mean_wait",
+    "max_wait"
+  ],
+  "results": {
+    "Mean": {
+      "mae": 33.64225808162178,
+      "rmse": 36.8845520872261,
+      "r2": -0.004419953775249175,
+      "coverage_pct": 26.230291447682752,
+      "unnecessary_pct": 100.0,
+      "mean_deployment": 43.61158690196929,
+      "uncovered_person_seconds": 38600,
+      "mean_change_pp": 0.0,
+      "weather_mae": {
+        "rain": 32.94911936317324,
+        "dry": 33.95732113546203
+      }
+    },
+    "Rules": {
+      "mae": 18.107496930466397,
+      "rmse": 30.159666457670458,
+      "r2": 0.3284484241908552,
+      "coverage_pct": 51.31390348781653,
+      "unnecessary_pct": 8.441558441558442,
+      "mean_deployment": 53.9875,
+      "uncovered_person_seconds": 25475,
+      "mean_change_pp": 0.0,
+      "weather_mae": {
+        "rain": 27.20009218205039,
+        "dry": 13.974499088837312
+      }
+    },
+    "Forest": {
+      "mae": 8.84748807746802,
+      "rmse": 14.300883808559288,
+      "r2": 0.8490086527469796,
+      "coverage_pct": 48.55231724796942,
+      "unnecessary_pct": 14.025974025974024,
+      "mean_deployment": 41.87380108240478,
+      "uncovered_person_seconds": 26920,
+      "mean_change_pp": 0.17332663563349468,
+      "weather_mae": {
+        "rain": 10.64689172611845,
+        "dry": 8.02957732808146
+      }
+    }
+  }
+}

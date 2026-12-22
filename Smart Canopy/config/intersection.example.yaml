@@ -1,0 +1,16 @@
+# Site coordinates in meters. Rectangles use [left, top, width, height].
+scene: [0, 0, 16, 11]
+road: [0, 0, 16, 6]
+side_road: [12, 6, 4, 5]
+sidewalk: [0, 6, 12, 5]
+waiting: [4, 6.25, 3.5, 2.25]
+canopy: [4.25, 6.5, 3, 2]
+crosswalk: [7.8, 0, 2.2, 6]
+ramp: [7.8, 6, 2.2, 1.5]
+route: [0, 8.8, 12, 1.8]
+signal: [10.45, 6.55]
+cell: 0.25
+red_s: 24
+walk_s: 14
+wind_lock_mps: 12
+rate_pct_s: 12.5

@@ -1,0 +1,10 @@
+hold_s: 300
+idle_s: 600
+deadband: 10
+reverse_margin: 5
+smoothing_s: 6
+confirm_s: 2
+rain_s: 5
+memory_cycles: 3
+movement_penalty: 0.12
+vacancy_s: 30

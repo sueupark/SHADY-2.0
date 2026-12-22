@@ -1,0 +1,37 @@
+# Defined ground-plane transform for development.
+# This is not a camera calibration and it was not measured on a sidewalk.
+# Image points are pixels on a 1280x720 reference frame. They are scaled when
+# the video size differs. Scaling is not a calibration.
+# To use a real calibration, replace both point lists with measured pairs
+# and set calibration_source to measured.
+
+calibration_source: defined
+reference_width: 1280
+reference_height: 720
+
+# Order: near-left, near-right, far-right, far-left.
+image_points:
+  - [240, 700]
+  - [1040, 700]
+  - [760, 280]
+  - [520, 280]
+
+# Meters on the sidewalk. X is across the width, Y is along the length,
+# origin at the near-left corner. Same order as image_points.
+world_points:
+  - [0.0, 0.0]
+  - [3.0, 0.0]
+  - [3.0, 12.0]
+  - [0.0, 12.0]
+
+grid:
+  cell_m: 0.5
+  x_min: 0.0
+  x_max: 3.0
+  y_min: 0.0
+  y_max: 12.0
+
+coverage:
+  # Fraction of processed frames in which the cell contained a foot point.
+  min_density: 0.15
+  min_observations: 5
