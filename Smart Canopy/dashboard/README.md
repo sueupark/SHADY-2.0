@@ -1,19 +1,24 @@
-# Crosswalk engineering dashboard
+# Crosswalk dashboard
 
-Build from the project root with `make dashboard`, start with `make serve`, then open [the dashboard](http://127.0.0.1:8767/). Reload an existing tab after an update. The legacy bundle remains available through `make legacy-dashboard` and `make legacy-serve`.
+After [setup](../requirements/README.md), run `make serve` from the project root and open the [dashboard](http://127.0.0.1:8767/). Rebuild with `make dashboard` after editing the frontend.
 
-1. **Overview** shows the curb-facing waiting area, actual simulated projection, classified waiters, geometric coverage and controller explanation. Blue markers are waiters. Gray markers are moving or unconfirmed tracks. The shaded rectangle shows simulated canopy coverage. The dashed perimeter is the waiting area. Blue markers may be outside the shelter. The signal countdown belongs to the conditions panel. The view deliberately crops the road beyond the near crossing.
-2. **Perception** adds the track table, waiting statistics, simulated classifier results and an optional reference survey plan. Toggle IDs, trajectories (up to 5 simulated seconds), a rolling 10-second occupancy heatmap and zone outlines. These overlays start off. The survey diagram is planned geometry only.
-3. **Intelligence & analytics** shows raw preference, smoothed demand, cycle forecast, session travel, saved control experiments, history, initial model results and feedback comparisons. Strategy comparisons use the saved default experiment. Editing a slider does not recompute them. History draws the latest 90 events across sessions in event order with UTC receipt times. Sampling is approximately once every three simulated seconds plus explicit feedback. At accelerated speed, several samples can share a timestamp.
-4. **System controls** adjusts sunlight, temperature, humidity, rain, wind, pedestrian flow, both signal phases, timing, hysteresis and movement cost. Change AUTO to MANUAL to choose a target. Save correction records the requested preference even when a safety condition limits motion. Only explicit feedback is used for training. The worker checks every 300 wall-clock seconds unless RETRAIN_SECONDS is configured. Hardware controls are unavailable from this service.
+## Explore the simulation
 
-Use the top selector for scenarios. Choosing a preset applies its weather and mode while preserving simulation time, position and recent demand. Reset creates a new controller with an empty street. Pause freezes motion and timers. At 40× each response summarizes 10 simulated seconds, so short movements may start and finish between draws. Return to 1× to inspect them. The browser starts with the configured 24 s wait and 14 s walk phases. The benchmark uses a one-minute cycle.
+| Tab | What to look for |
+| --- | --- |
+| **Overview** | Blue dots mark people waiting. Gray dots mark moving or unconfirmed pedestrians. The shaded area shows who is under the canopy. |
+| **Perception** | Turn on track IDs, paths or the occupancy heatmap to see how the system identifies a queue. |
+| **Intelligence & analytics** | Compare the model’s prediction with the controller’s target and review movement history, feedback and energy estimates. |
+| **System controls** | Adjust weather, pedestrian flow and signal timing. Switch to **MANUAL** to choose an extension. |
 
-Set SHADY_RUN to replay registered tracks. The signal is illustrative during replay and does not provide a pre-opening cue. There is no physical actuator connection. The optional `make energy-ui-test` uses isolated SQLite storage and the local Chrome binary at CHROME_PATH or the standard macOS path.
+## Try a scenario
 
+Start with **Rain** at **1×** and select **Reset**. Watch the canopy extend as the queue grows. Select **Empty** to stop new arrivals. People already on screen finish their trips, and the controller waits for a gap before retracting.
 
-The rectangular ramp aligns with the horizontal zebra bars. Passersby use the rear sidewalk during queueing. Three seconds into WALK, one passer takes the empty shelter route if there is time to complete it. Passing only also allows tracks under the empty shelter. System controls → Vary arrivals each cycle is on by default. The default maximum of 12 draws 4–12 arrivals with staggered timing. Turn it off for fixed counts. The blue leading edge and arrow follow simulated extension. Last movement retains the starting and latest positions and trigger after motion stops. The closing hold permits extra coverage for sustained rain or uncovered waiting demand. Try Rain and Reset at 1× to see both opening stages.
+Changing scenarios preserves the canopy position and recent demand. **Reset** clears both. Use **Pause** to inspect a decision.
 
-Pedestrians enter from both sides and occupy the middle pair of spots first. Empty stops admissions without erasing active tracks. Positive queue size and signal timing changes apply at the next cycle to keep existing trips continuous. Reset starts immediately with an empty scene at every speed.
+## Feedback and results
 
-Rush hour starts admitting additional passersby from alternating sidewalk edges immediately, about one every 1.15 simulated seconds. The larger waiting queue takes effect at the next signal cycle or on Reset. With variable arrivals enabled, it schedules 14–16 arrivals at the default rush maximum of 16 and adds eight passersby to the usual five. Rows fill from the centre with randomized row choices and overflow into a third row. Both the simulated edge and pedestrians use the same buffered animation timestamps.
+**Save correction** records your preferred extension even if a safety check limits movement. Only explicit corrections count as training feedback. The strategy comparison shows saved experiment results, so changing sliders does not update it.
+
+To replay [recorded tracks](../data/README.md), start the server with `SHADY_RUN=logs/crossing make serve` and select replay. Weather, signals and canopy movement remain simulated.

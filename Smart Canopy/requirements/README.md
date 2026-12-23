@@ -1,15 +1,20 @@
-# Dependencies
+# Local setup
 
-Phase 0 has no third-party install. Tests use the standard library. The `cv` conda env is only required as the interpreter `make` calls.
+Use Python 3.11, Node.js 24, npm and Make. Run these commands from the project root, where the Makefile lives.
 
-Optional groups live in `pyproject.toml` under `[project.optional-dependencies]`:
+```sh
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -r requirements.lock.txt
+npm ci --prefix dashboard
+make dashboard
+```
 
-| Extra | When |
-| --- | --- |
-| `perception` | Phase 1, after the disk check. NumPy, OpenCV, Matplotlib, pandas. |
-| `decision` | Phase 4. scikit-learn and joblib. |
-| `api` | Phase 6. FastAPI, uvicorn, SQLAlchemy, pydantic. |
+If the trained models or experiment results are missing, run `make crosswalk-results` followed by `make energy-results`. Start the [dashboard](../dashboard/README.md) with `make serve`.
 
-PyTorch and Ultralytics are not listed yet. Add them in Phase 1 with the versions that import on the interpreter you actually use, and record those versions in `reports/metrics/`.
+## Which dependency file should I use?
 
-Do not run `pip install` against `/usr/bin/python3`.
+- [requirements.lock.txt](../requirements.lock.txt) pins the Python packages for local development.
+- [requirements.txt](../requirements.txt) lists the project’s Python dependencies.
+- [render.txt](render.txt) is for [Render deployment](../docs/RENDER.md).
+
+The [firmware](../firmware/README.md) uses PlatformIO. The bench tests require a C++ compiler, and `make energy-ui-test` requires Chrome.

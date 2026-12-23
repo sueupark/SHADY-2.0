@@ -1,5 +1,12 @@
-# Models
+# Canopy extension models
 
-extension.joblib contains the trained synthetic Random Forest, latest incorporated feedback ID and last comparison. Keep it with the corresponding database and training CSV. The perception CLI separately resolves published YOLO weights and logs their SHA-256 in run_meta.json.
+The dashboard starts with a Random Forest trained on synthetic scenarios. When a retrained model is available, the service uses it to predict the preferred canopy extension.
 
-The revised service loads crosswalk/forest_initial.joblib or the latest live crosswalk/forest_retrained.joblib. The separate crosswalk/feedback_demo.joblib never drives the live service. The ESP32 bench retains its original model.
+| File | Purpose |
+| --- | --- |
+| `crosswalk/forest_initial.joblib` | Baseline model for the dashboard and energy experiments |
+| `crosswalk/forest_retrained.joblib` | Updated model trained with saved corrections |
+| `crosswalk/feedback_demo.joblib` | Separate feedback experiment used only for evaluation |
+| `extension.joblib` | Original five-feature model for the bench service and earlier dashboard |
+
+Run `make crosswalk-results` from the project root to regenerate the baseline and feedback demo. Keep saved models with their training data and feedback history. Only load joblib files from trusted sources.

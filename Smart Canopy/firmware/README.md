@@ -1,30 +1,39 @@
-# Phase 8 · supervised single-actuator bench
+# ESP32-S3 prototype
 
-**Uncommissioned. Keep the motor supply disconnected.** No wiring, limit switches, sensor readings, stroke, travel per pulse or stopping distance have been verified on a physical unit. No canopy or human load is needed. Use a secured, unloaded actuator with its entire travel guarded. This software is experimental and cannot replace an independent power cutoff.
+The prototype measures light, temperature and humidity and receives radar data. Two PlatformIO builds separate sensor testing from actuator control. Neither build takes commands from the dashboard.
 
-## What runs where
+**Keep motor power disconnected during sensor tests.** Sensor readings alone cannot verify actuator travel, stopping distance or clearance.
 
-The board initiates Wi-Fi HTTP POSTs to a separate FastAPI service on port 8766. It sends VEML7700 lux, BME280 temperature and relative humidity, radar state, contact states and a physical request. The service loads a snapshot of the trusted local forest at startup. It uses operator-observed pedestrian count and number of occupied lateral bands from the bench settings. These are static inputs for a supervised trial. Recheck them before each trial and restart the service after changes. Keep observers outside the travel area. Neither camera replay nor browser sliders control hardware.
+## Sensor test
 
-The server signs one reply bound to the authenticated sample. A unique nonce prevents duplicate acceptance. Both sides use HMAC-SHA256 with the same ASCII key. HTTP leaves measurements visible. Use a dedicated isolated private network with the host firewall allowing only the board, never public port forwarding. Do not share local files, compiled images, or serial traces. The simulator remains on localhost port 8765.
+The standalone [sensor test](src/sensor_test.cpp) reads the VEML7700 and BME280 and counts incoming radar bytes. A byte count confirms communication only. It does not establish whether the path is clear.
 
-## Sensor-only checkout
-
-1. Identify the exact ESP32-S3 board and module, pinout, memory variant, breakouts, driver and actuator. The PlatformIO compile target is an ESP32-S3 DevKitC-1 N8. Change it if needed. Confirm signal levels, supply requirements, common reference or isolation, and GPIO availability against those exact schematics. Avoid flash, PSRAM, USB, strapping and reserved pins. See [Espressif GPIO guidance](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/peripherals/gpio.html).
-2. On a fresh checkout run `.venv/bin/python scripts/setup_bench.py` once. Local files already exist on this Mac. Keep the two generated keys identical. Fill in firmware/include/local.h privately with Wi-Fi details and the server URL, for example `http://192.168.1.20:8766/v1/poll` using the computer's actual private IP. Keep VERIFIED false and both backend verification flags false.
-3. With power isolated, verify the shared I²C bus for SDA_PIN and SCL_PIN, pull-ups to compatible logic voltage and addresses (VEML7700 0x10, BME280 0x76 or 0x77). Assign RADAR_RX for LD2410C TX and reserve a distinct unused RADAR_TX GPIO. Leave the transmit wire disconnected. Verify compatible levels before connection. Expect [normal UART reports](https://github.com/ncmreynolds/ld2410/blob/main/docs/HLK-LD2410C_protocol.md) at 256000 baud. Keep the motor driver disconnected throughout this stage.
-4. From the project root run `make bench-test`, `make firmware-build` and `make bench-server BENCH_IP=192.168.1.20` with the actual host address. After confirming board identity, flash the sensor-only build through PlatformIO to the identified USB port. Use the serial monitor at 115200. Missing settings or initialization faults leave the board disabled.
-5. Inspect readings with the following query. Compare lux, °C and %RH with references. Test radar coverage, presence, missing reports, sensor unplug, reboot and loss of Wi-Fi. An invalid radar report blocks motion. An environmental read failure can suppress the entire sample. Monitor-only home/end fields are placeholders. Stop the service when testing ends.
+With PlatformIO installed, build from the project root.
 
 ```sh
-sqlite3 -header -column logs/bench.sqlite 'SELECT received_utc, sample, demand, issued, reason FROM readings ORDER BY rowid DESC LIMIT 5;'
+cd firmware
+pio run -c sensor_test.ini
 ```
 
-The log records server receipt and issued permissions. A row cannot prove board execution, live freshness at query time, or actuator displacement. Keep test clients away from this database. Automated tests use temporary databases.
+Check the board and pin assignments before flashing. The serial monitor runs at 115200 baud.
+
+## Bench controller
+
+The [controller](src/main.cpp) sends sensor readings, switch states and button requests to a local service on port 8766. The service combines these readings with the operator’s pedestrian count and occupied zones. Restart it after changing those settings.
+
+Use an isolated private network. The board and server authenticate messages with a shared key, but HTTP leaves readings visible. Keep credentials and compiled firmware private.
+
+From the project root, run `.venv/bin/python scripts/setup_bench.py` once on a fresh checkout. Configure Wi-Fi and the server address in `firmware/include/local.h`. Leave all verification flags false during sensor testing.
+
+- `make bench-test` checks the interlocks and server logic.
+- `make firmware-build` builds the controller.
+- `make bench-server BENCH_IP=<host-ip>` starts the service. Replace `<host-ip>` with the computer’s private IP address.
+
+The service logs requests and permissions in `logs/bench.sqlite`. A logged permission does not confirm physical movement.
 
 ## Required checks before any powered movement
 
-The following are required interfaces to verify or add. They are not documented as present on the available parts. Have a qualified person check the circuit and test with motor power isolated. Record the exact parts, wiring, measured values and evidence in a private commissioning record.
+Verify each interface on the physical fixture. Keep the actuator secured, unloaded and guarded, with an independent power cutoff. Have a qualified person check the circuit and test with motor power isolated. Record the exact parts, wiring, measured values and evidence in a private commissioning record.
 
 | Signal | Expected behavior to verify |
 | --- | --- |
@@ -39,7 +48,7 @@ The following are required interfaces to verify or add. They are not documented 
 - After wiring and limits are verified, use a logic probe with motor power still isolated. Assign verified GPIOs and set firmware VERIFIED true only for this checked fixture. Enter the measured stroke_mm and conservative jog_bound_mm in config/bench.local.json. Set wiring_verified and limits_verified true only with evidence. Rebuild, flash and restart. Test the complete enable and direction waveform, independent cutoff, button release, both limits, stale replies, sensor faults, Wi-Fi loss and reset. Stop if any test fails. Do not infer direction from wire colors.
 - Only after independent sign-off, perform a supervised unloaded jog with the travel area clear and disconnect accessible. Check direction, stopping and limits before further tests. Restore disabled settings and isolate power afterward.
 
-## Minimal demonstration
+## How the controller handles a request
 
 With a healthy sample, permit and released buttons, one new physical press can request one pulse. Hold through the exchange. Release all buttons before another request. AUTO requests outward motion only from verified home, with a nonempty observed scene, model demand at least 50 and tree-agreement score at least 0.7. That score is a heuristic. OUT overrides demand from home. BACK requests retraction when away from home. Presence or invalid sensors inhibit both directions. There is no automatic homing.
 
