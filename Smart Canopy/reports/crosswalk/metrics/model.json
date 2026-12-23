@@ -67,7 +67,7 @@
     "red_s": 24,
     "walk_s": 14,
     "wind_lock_mps": 12,
-    "rate_pct_s": 35
+    "rate_pct_s": 12.5
   },
   "features": [
     "lux",
@@ -106,22 +106,22 @@
       "uncovered_person_seconds": 25475,
       "mean_change_pp": 0.0,
       "weather_mae": {
-        "rain": 27.20009218205039,
+        "rain": 27.200092182050394,
         "dry": 13.974499088837312
       }
     },
     "Forest": {
-      "mae": 8.84748807746802,
-      "rmse": 14.300883808559288,
-      "r2": 0.8490086527469796,
-      "coverage_pct": 48.55231724796942,
+      "mae": 8.904058296179747,
+      "rmse": 14.371856222607056,
+      "r2": 0.8475062544639812,
+      "coverage_pct": 48.41853798375538,
       "unnecessary_pct": 14.025974025974024,
-      "mean_deployment": 41.87380108240478,
-      "uncovered_person_seconds": 26920,
-      "mean_change_pp": 0.17332663563349468,
+      "mean_deployment": 41.773966581685734,
+      "uncovered_person_seconds": 26990,
+      "mean_change_pp": 0.17600047267049462,
       "weather_mae": {
-        "rain": 10.64689172611845,
-        "dry": 8.02957732808146
+        "rain": 10.75101405414676,
+        "dry": 8.064532951649287
       }
     }
   }
