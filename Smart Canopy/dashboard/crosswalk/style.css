@@ -620,4 +620,19 @@ footer {
 .simulationGroup > .categoryHeading { margin-bottom: 18px; }
 .simulationGroup > section:last-child { margin-bottom: 0; }
 .simulationGroup section { background: #f8fafc; }
-.visionActions .speedNote { display:inline-block; margin-inline-start:12px; font-size:12px; font-weight:400; }
+/* Keep the player anchored as the status changes from preparation to playback. */
+.visionActions > button {width: 142px; flex: none}
+.visionStatus {flex: 1; min-width: 0; font-variant-numeric: tabular-nums}
+.visionStatus > div {display: grid; gap: 3px}
+.visionStatus .speedNote {font-size: 12px; font-weight: 400}
+@media (max-width: 640px) {
+  .visionActions {flex-wrap: wrap; justify-content: flex-end}
+  .visionStatus {flex-basis: 100%; min-height: 80px}
+}
+@media (prefers-reduced-motion: no-preference) {
+  .visionStatus > div {animation: revealStatus 220ms ease-out both}
+  @keyframes revealStatus {
+    from {opacity: 0; transform: translateY(3px)}
+    to {opacity: 1; transform: translateY(0)}
+  }
+}

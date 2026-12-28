@@ -116,6 +116,7 @@ export function Vision({ hosted }: { hosted: boolean }) {
       let parts: Blob[] = [],
         output = "",
         engine = "",
+        frameStatus = "",
         started = 0,
         seconds = 0;
       const sendCamera = () => {
@@ -169,6 +170,7 @@ export function Vision({ hosted }: { hosted: boolean }) {
             }
             screen.getContext("2d")!.drawImage(bitmap, 0, 0);
             bitmap.close();
+            if (!stopping) say(frameStatus);
             if (!started) {
               started = performance.now();
               setLive(true);
@@ -195,8 +197,7 @@ export function Vision({ hosted }: { hosted: boolean }) {
           if (d.error) return fail(d.error);
           if (d.ready) {
             engine = d.ready.toUpperCase();
-            if (d.cached) engine = "Cached demo";
-            say(d.cached ? "Preparing demo…" : "Processing on " + engine + "…");
+            if (d.cached) engine = "Demo replay";
             if (file) {
               for (let i = 0; i < file.size && !stopping; i += 524288) {
                 while (
@@ -213,18 +214,8 @@ export function Vision({ hosted }: { hosted: boolean }) {
           if (d.counts) {
             frames.current = d.frame + 1;
             seconds = d.seconds;
-            say(
-              engine +
-                " · " +
-                seconds.toFixed(1) +
-                " s · " +
-                d.counts.Waiting +
-                " waiting · " +
-                d.counts.Moving +
-                " moving · " +
-                (d.counts.Tracking + d.counts.Detecting) +
-                " new",
-            );
+            const { Waiting, Moving, Tracking, Detecting } = d.counts;
+            frameStatus = `${engine} · ${seconds.toFixed(1)} s · ${Waiting} waiting · ${Moving} moving · ${Tracking + Detecting} new`;
           }
           if (d.file) {
             output = d.file;
@@ -371,14 +362,19 @@ export function Vision({ hosted }: { hosted: boolean }) {
         </label>
       </div>
       <div className="visionActions">
-        <span role="status" className={movie ? "complete" : ""}>
-          {movie ? "✓ Detection complete" : message}
-          {hosted && busy && live && (
-            <small className="speedNote">
-              Render’s free CPU limits may slow detection compared with local runs.
-            </small>
-          )}
-        </span>
+        <div role="status" className="visionStatus">
+          <div
+            key={busy ? (live ? "running" : "loading") : "idle"}
+            className={movie ? "complete" : ""}
+          >
+            <span>{movie ? "✓ Detection complete" : message}</span>
+            {hosted && busy && live && (
+              <small className="speedNote">
+                Render’s free CPU may be slower than local processing.
+              </small>
+            )}
+          </div>
+        </div>
         {busy ? (
           <button onClick={() => finish.current()}>Finish</button>
         ) : (
