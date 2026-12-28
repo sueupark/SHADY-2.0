@@ -1,6 +1,8 @@
 """Local-only video sessions. Keep the tracker and temporary media per run."""
 import asyncio
 import csv
+import errno
+import logging
 import io
 import math
 import time
@@ -194,6 +196,13 @@ async def vision(ws: WebSocket):
         return
     except ValueError as exc:
         await ws.send_json({"error": str(exc)[:240]})
-    except Exception:
-        await ws.send_json({"error": "Video processing failed. Try CPU and an H.264 MP4."})
+    except Exception as exc:
+        logging.getLogger(__name__).exception("Video processing failed")
+        if isinstance(exc, OSError) and exc.errno in (errno.ENOSPC, errno.EDQUOT):
+            message = "Low disk space. Free up space on your device and try again."
+        elif isinstance(exc, FileNotFoundError) and "No usable temporary directory" in str(exc):
+            message = "Cannot create temporary files. Check storage and folder permissions."
+        else:
+            message = "Video processing failed. Check the local server log for details."
+        await ws.send_json({"error": message})
     await ws.close()

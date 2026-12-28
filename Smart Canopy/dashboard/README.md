@@ -25,7 +25,7 @@ To replay [recorded tracks](../data/README.md), start the server with `SHADY_RUN
 
 ## Track pedestrians in video
 
-Open **Perception → Computer vision** on localhost. Play the preselected Shutterstock demo or choose **Video file** to upload your own clip. Adjust confidence and IoU, then select **Run detection**. For live video, select **Webcam** and **Start webcam**. Auto selects Apple MPS when PyTorch reports it available and otherwise uses CPU. Put the Ultralytics YOLO11n checkpoint at `models/yolo11n.pt` on a fresh checkout. The checkpoint is excluded from Git.
+Open **Perception → Pedestrian Detection & Tracking** on localhost. Play the preselected Shutterstock demo or choose **Video file** to upload your own clip. Adjust confidence and IoU, then select **Run detection**. For live video, select **Webcam** and **Start webcam**. Auto selects Apple MPS when PyTorch reports it available and otherwise uses CPU. Put the Ultralytics YOLO11n checkpoint at `models/yolo11n.pt` on a fresh checkout. The checkpoint is excluded from Git.
 
 Use a fixed camera. ByteTrack assigns IDs, and the app estimates waiting when a person's foot position stays within 12% of their box height (at least five pixels) for two seconds. Camera motion, occlusion and ID changes can affect these estimates. They do not establish intent.
 

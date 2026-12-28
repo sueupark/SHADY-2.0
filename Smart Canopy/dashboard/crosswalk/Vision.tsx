@@ -271,9 +271,9 @@ export function Vision({ onBusy }: { onBusy: (value: boolean) => void }) {
     }
   }
   return (
-    <section className="vision">
-      <div className="row">
-        <h2>Computer vision</h2>
+    <section className="vision perceptionCategory">
+      <div className="categoryHeading">
+        <h2>Pedestrian Detection &amp; Tracking</h2>
         <small>Local · YOLO11n · ByteTrack</small>
       </div>
       <p>Analyse a video or record a webcam clip.</p>
@@ -397,9 +397,7 @@ export function Vision({ onBusy }: { onBusy: (value: boolean) => void }) {
               />
             )}
             <canvas
-              className={
-                live && (busy || movie) ? "visible" : ""
-              }
+              className={live && (busy || movie) ? "visible" : ""}
               ref={canvas}
             />
             {movie && (
@@ -451,29 +449,47 @@ export function Vision({ onBusy }: { onBusy: (value: boolean) => void }) {
           </div>
         </>
       )}
-      {movie && csv && <Evaluation predictions={csv} frames={frames.current} />}
+      {movie && csv && (
+        <Evaluation demo={demo} predictions={csv} frames={frames.current} />
+      )}
     </section>
   );
 }
 
 function Evaluation({
+  demo,
   predictions,
   frames,
 }: {
+  demo: boolean;
   predictions: string;
   frames: number;
 }) {
+  const [useDemo, setUseDemo] = useState(demo);
   const picker = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File>(),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
   async function score() {
-    if (!file) return;
+    if (!useDemo && !file) return;
     setBusy(true);
     setMessage("");
     try {
-      if (file.size > 4000000) throw Error("Labels must be under 4 MB.");
-      const labels = await file.text();
+      let labels: string;
+      if (useDemo) {
+        const result = await fetch("/ground_truth.csv");
+        if (!result.ok) throw Error("Demo labels could not be loaded.");
+        // A run finished early may only contain a subset of the labeled frames.
+        labels = (await result.text())
+          .trim()
+          .split(/\r?\n/)
+          .filter((row, i) => i === 0 || Number(row.split(",")[0]) < frames)
+          .join("\n");
+      } else {
+        if (!file) return;
+        if (file.size > 4000000) throw Error("Labels must be under 4 MB.");
+        labels = await file.text();
+      }
       if (labels.split(/\r?\n/, 1)[0].includes("track_id")) {
         setMessage(
           "This file contains the detector’s predictions. Choose a CSV of boxes you marked by hand, or skip evaluation.",
@@ -497,7 +513,7 @@ function Evaluation({
       const pct = (n: number) => (n * 100).toFixed(1) + "%";
       setMessage(
         [
-          m.frames + " labeled frame(s)",
+          m.frames + (m.frames === 1 ? " labeled frame" : " labeled frames"),
           "Precision " + pct(m.precision),
           "Recall " + pct(m.recall),
           "F1 " + pct(m.f1),
@@ -514,31 +530,53 @@ function Evaluation({
     <details className="evaluate">
       <summary>Evaluate detection accuracy</summary>
       <p>
-        To check accuracy, compare the detections with boxes you mark by hand.
-        If you only have <code>tracks.csv</code>, skip this step.
+        To create <code>ground_truth.csv</code>, choose{" "}
+        {frames < 5 ? "up to " + frames : "5-10"} representative frames (0-
+        {frames - 1}) from the original video. Draw a box around each visible
+        person. Save one row per box with the frame number and the pixel
+        coordinates of its top-left and bottom-right corners.
       </p>
-      <p>
-        Choose a few frames (0–{frames - 1}). For each person, record the frame
-        number and the top-left and bottom-right corners of their box in pixels.
-        Save one row per person under this CSV header:
-      </p>
-      <code>frame_index,x1,y1,x2,y2</code>
-      <div className="filePick">
+      <div className="csvHeader">
+        CSV header <code>frame_index,x1,y1,x2,y2</code>
+      </div>
+      <div className="filePick evaluationActions">
         <input
           hidden
           ref={picker}
           type="file"
           accept=".csv"
           onChange={(e) => {
+            const selected = e.target.files?.[0];
+            if (!selected) return;
+            e.target.value = "";
+            setFile(selected);
+            setUseDemo(false);
             setMessage("");
-            setFile(e.target.files?.[0]);
           }}
         />
         <button disabled={busy} onClick={() => picker.current?.click()}>
-          Choose labels CSV
+          Attach file
         </button>
-        {file && <span>{file.name}</span>}
-        <button className="primary" disabled={!file || busy} onClick={score}>
+        {!useDemo && file && <span>{file.name}</span>}
+        {demo && (
+          <label className="demoLabels">
+            <input
+              type="checkbox"
+              checked={useDemo}
+              disabled={busy}
+              onChange={(e) => {
+                setUseDemo(e.target.checked);
+                setMessage("");
+              }}
+            />
+            Use demo ground_truth.csv
+          </label>
+        )}
+        <button
+          className="primary"
+          disabled={(!useDemo && !file) || busy}
+          onClick={score}
+        >
           Evaluate
         </button>
       </div>

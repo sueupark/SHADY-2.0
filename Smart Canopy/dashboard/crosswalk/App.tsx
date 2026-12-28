@@ -249,6 +249,7 @@ function App() {
     );
   const { site, energy, hardware } = status,
     tuning = c.tuning;
+  const showVision = tab === 1 && !status.public_demo;
   const change = status.comparison || status.demo;
   const comparison =
     energy &&
@@ -429,6 +430,63 @@ function App() {
       {item("Movement starts", r.movements)}
     </section>
   );
+  const toolbar = (
+    <>
+      <div className={showVision ? "categoryHeading" : "toolbar"}>
+        {showVision ? (
+          <div>
+            <h2>Pedestrian Simulation</h2>
+            <p>Runs independently of video analysis.</p>
+          </div>
+        ) : <h1>{tabs[tab]}</h1>}
+        <div className="tools">
+          <select
+            aria-label="Scenario"
+            value={selected}
+            onChange={(e) => preset(e.target.value)}
+          >
+            {selected === "Custom" && <option>Custom</option>}
+            {Object.keys(cases).map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Simulation speed"
+            value={c.steps}
+            onChange={(e) => set({ ...c, steps: +e.target.value })}
+          >
+            {[1, 4, 12, 40].map((k) => (
+              <option key={k} value={k}>
+                {k}×
+              </option>
+            ))}
+          </select>
+          <button disabled={detecting} onClick={() => set({ ...c, paused: !c.paused })}>
+            {detecting ? "Paused" : c.paused ? "Resume" : "Pause"}
+          </button>
+          <button disabled={detecting}
+            onClick={() => {
+              reset.current = true;
+              say("");
+            }}
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+      {error && (
+        <p role="alert" className="alert">
+          {error} · Displaying the last sample
+        </p>
+      )}
+      {alarm && (
+        <p className="alert" role="status">
+          {r.safety} · Extension inhibited
+        </p>
+      )}
+    </>
+  );
+  const SimulationGroup = showVision ? "section" : "div";
   return (
     <>
       <header>
@@ -461,58 +519,11 @@ function App() {
         </div>
       </nav>
       <main className="wrap">
-        {tab === 1 && !status.public_demo && <>
+        {showVision && <>
           <div className="toolbar"><h1>{tabs[tab]}</h1></div>
           <Vision onBusy={setDetecting} />
         </>}
-        <div className="toolbar">
-          {tab === 1 && !status.public_demo ? <h2>Simulation</h2> : <h1>{tabs[tab]}</h1>}
-
-          <div className="tools">
-            <select
-              aria-label="Scenario"
-              value={selected}
-              onChange={(e) => preset(e.target.value)}
-            >
-              {selected === "Custom" && <option>Custom</option>}
-              {Object.keys(cases).map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </select>
-            <select
-              aria-label="Simulation speed"
-              value={c.steps}
-              onChange={(e) => set({ ...c, steps: +e.target.value })}
-            >
-              {[1, 4, 12, 40].map((k) => (
-                <option key={k} value={k}>
-                  {k}×
-                </option>
-              ))}
-            </select>
-            <button disabled={detecting} onClick={() => set({ ...c, paused: !c.paused })}>
-              {detecting ? "Paused" : c.paused ? "Resume" : "Pause"}
-            </button>
-            <button disabled={detecting}
-              onClick={() => {
-                reset.current = true;
-                say("");
-              }}
-            >
-              Reset
-            </button>
-          </div>
-        </div>
-        {error && (
-          <p role="alert" className="alert">
-            {error} · Displaying the last sample
-          </p>
-        )}
-        {alarm && (
-          <p className="alert" role="status">
-            {r.safety} · Extension inhibited
-          </p>
-        )}
+        {!showVision && toolbar}
         {tab === 0 && (
           <>
             <div className="metrics">
@@ -559,8 +570,8 @@ function App() {
           </>
         )}
         {tab === 1 && (
-          <>
-
+          <SimulationGroup className={showVision ? "perceptionCategory simulationGroup" : undefined}>
+            {showVision && toolbar}
             <div className="split">
               <article>{spatial}</article>
               <aside>
@@ -577,7 +588,7 @@ function App() {
                   </p>
                 </section>
                 <section>
-                  <h2>Behavior evaluation</h2>
+                  <h2>Classification Performance</h2>
                   {item("Precision", pct(status.behavior.precision * 100))}
                   {item("Recall", pct(status.behavior.recall * 100))}
                   {item("F1", status.behavior.f1.toFixed(3))}
@@ -625,7 +636,7 @@ function App() {
               </div>
               {!r.people.length && <p>No current tracks</p>}
             </section>
-          </>
+          </SimulationGroup>
         )}
         {tab === 2 && (
           <>

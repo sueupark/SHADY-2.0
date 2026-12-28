@@ -569,8 +569,19 @@ footer {
 }
 .visionTools {display:flex;align-items:center;flex-wrap:wrap;gap:14px}
 .vision summary,.vision a {color:#1d4ed8;cursor:pointer;font-weight:600}
-.vision .row {flex-wrap:wrap; gap:6px}
-.vision .row small {color:var(--quiet);font-size:13px}
+.categoryHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.perceptionCategory > .categoryHeading h2 {
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: 650;
+  letter-spacing: -0.4px;
+}
 .vision input[type=file] {max-width:100%;font:inherit}
 .visionGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px;margin:18px 0 28px}
 .visionGrid select,.visionGrid input {display:block;width:100%;margin:8px 0 0}
@@ -599,3 +610,13 @@ footer {
 @media(prefers-reduced-motion:no-preference){
   .visionPlayer canvas,.visionPlayer .replay {transition:opacity .18s ease}
 }
+.demoLabels { display:flex; align-items:center; cursor:pointer }
+.csvHeader {display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;margin-top:10px;color:var(--quiet);font-size:13px}
+.csvHeader code {color:#334155;background:#f1f5f9;border-radius:5px;padding:3px 7px}
+.evaluationActions {border:1px solid var(--line);gap:16px}
+.evaluationActions span {flex:0 1 auto;min-width:0;max-width:32%}
+@media(max-width:600px){.evaluationActions span {max-width:100%}.evaluationActions .primary {width:100%}}
+
+.simulationGroup > .categoryHeading { margin-bottom: 18px; }
+.simulationGroup > section:last-child { margin-bottom: 0; }
+.simulationGroup section { background: #f8fafc; }
