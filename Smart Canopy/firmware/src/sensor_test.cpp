@@ -47,7 +47,7 @@ void testMotorOutput() {
   digitalWrite(R_EN, HIGH);
   digitalWrite(L_EN, HIGH);
 
-  delay(1000);
+  delay(5000);
   disableMotor();
 
   Serial.println("Output test finished");

@@ -73,13 +73,15 @@ export type Result = {
 
 export type Layers = {
   heat: boolean;
+  tracking: boolean;
   ids: boolean;
   trails: boolean;
   bounds: boolean;
 };
-export const noLayers: Layers = {
+export const defaultLayers: Layers = {
   heat: false,
-  ids: false,
+  tracking: true,
+  ids: true,
   trails: false,
   bounds: false,
 };
@@ -402,6 +404,26 @@ function Walkers({
             style={{ transform: "scaleY(" + extension / 100 + ")" }}
           />
         </g>
+      {layers.tracking && !layers.trails && r.people.map(p => {
+        if (p.id == null || p.state === "waiting") return null;
+        const marker = people.find(m => m.id === p.id);
+        if (!marker) return null;
+        // End the trail at the displayed marker, never ahead of it.
+        const points = p.trail.slice(-5, -1);
+        while (points.length > 1) {
+          const [x, y] = points[points.length - 1];
+          const [prevX, prevY] = points[points.length - 2];
+          if ((marker.x - x) * (x - prevX) + (marker.y - y) * (y - prevY) >= 0) break;
+          points.pop();
+        }
+        points.push([marker.x, marker.y]);
+        return <g key={p.id} stroke="#087f8c" strokeLinecap="round">
+          {points.slice(1).map(([x, y], i) => (
+            <line key={i} x1={points[i][0]} y1={Y(points[i][1])}
+              x2={x} y2={Y(y)} strokeWidth=".042" opacity={(i + 1) * .18} />
+          ))}
+        </g>;
+      })}
       {[...people]
         .sort(
           (a, b) =>
@@ -417,32 +439,18 @@ function Walkers({
                 transform: "translate(" + p.x + "px," + Y(p.y) + "px)",
               }}
             >
-              <title>
-                {p.id ?? "Unknown"} · {p.state}{p.dwell == null ? "" : " · " + p.dwell.toFixed(1) + " s"}
-              </title>
-              <circle
-                r=".135"
-                fill={
-                  waiting
-                    ? "#1d4ed8"
-                    : p.state === "crossing"
-                      ? "#475569"
-                      : "#94a3b8"
-                }
-                stroke="white"
-                strokeWidth=".035"
-              />
-              {layers.ids && (
-                <text
-                  fontSize=".17"
-                  x=".15"
-                  y="-.12"
-                  stroke="#f8fafc"
-                  strokeWidth=".045"
-                  paintOrder="stroke"
-                  fill="#0f172a"
-                >
-                  {p.id ?? "?"}
+              <title>{`${p.id ?? "Unknown"} · ${p.state}${p.dwell == null ? "" : " · " + p.dwell.toFixed(1) + " s"}`}</title>
+              {layers.tracking && p.id != null && (
+                <circle r=".192" fill="none" stroke={waiting ? "#2563eb" : "#087f8c"}
+                  strokeWidth=".021" strokeDasharray=".21 .092" strokeLinecap="round"
+                  transform="rotate(14)" />
+              )}
+              <circle r=".15" fill={waiting ? "#1d4ed8" : "#334155"}
+                stroke="white" strokeWidth=".018" />
+              {layers.ids && p.id != null && (
+                <text textAnchor="middle" y=".051" fill="white" fontWeight="700"
+                  fontSize={String(p.id).length > 2 ? ".115" : ".15"}>
+                  {p.id}
                 </text>
               )}
             </g>

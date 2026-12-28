@@ -404,8 +404,7 @@ td:first-child {
 tr:last-child td {
   border-bottom: none;
 }
-.charts svg,
-.plan {
+.charts svg {
   display: block;
   width: 100%;
   max-width: 850px;

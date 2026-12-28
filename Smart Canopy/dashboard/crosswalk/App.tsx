@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Chart } from "./Chart";
-import { Scene, Site, Result, Layers, noLayers } from "./Scene";
+import { Scene, Site, Result, Layers, defaultLayers } from "./Scene";
 import "./style.css";
 
 type Score = {
@@ -38,7 +38,6 @@ type Status = {
   tuning: Tuning;
   public_demo: boolean;
   hardware: { outputs: string; position: number | null; connected: boolean };
-  map_available: boolean;
   energy: {
     overall: Record<string, Energy>;
     scenarios: Record<string, Record<string, Energy>>;
@@ -111,9 +110,8 @@ function App() {
       ),
     ),
   );
-  const [layers, show] = useState<Layers>(noLayers),
+  const [layers, show] = useState<Layers>(defaultLayers),
     [scenario, pick] = useState("Overall"),
-    [map, setMap] = useState(false),
     [error, fail] = useState(""),
     [note, say] = useState(""),
     [selected, select] = useState(start);
@@ -356,6 +354,7 @@ function App() {
           {
             {
               heat: "Heatmap",
+              tracking: "Track markers",
               ids: "Track IDs",
               trails: "Trajectories",
               bounds: "Boundaries",
@@ -576,26 +575,8 @@ function App() {
                   {item("F1", status.behavior.f1.toFixed(3))}
                   <p>Simulated trajectories with known identities.</p>
                 </section>
-                <section>
-                  <h2>SLAM placement study</h2>
-                  <p>Reference geometry only. Mapping run pending.</p>
-                  {status.map_available && (
-                    <button onClick={() => setMap(!map)}>
-                      {map ? "Hide" : "Show"} survey plan
-                    </button>
-                  )}
-                </section>
               </aside>
             </div>
-            {map && (
-              <section>
-                <img
-                  className="plan"
-                  src="/api/placement"
-                  alt="Reference layout and proposed survey path"
-                />
-              </section>
-            )}
             <section>
               <h2>Pedestrian tracks</h2>
               <div className="table">
