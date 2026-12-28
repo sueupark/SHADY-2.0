@@ -94,7 +94,6 @@ const pct = (n: number | null) => (n == null ? "N/A" : n.toFixed(1) + "%");
 function App() {
   const params = new URLSearchParams(location.search);
   const start = params.get("case") || "Sunny";
-  const [detecting, setDetecting] = useState(false);
   const [c, set] = useState({ ...defaults, ...cases[start] }),
     [r, render] = useState<Result>(),
     [status, update] = useState<Status>();
@@ -121,7 +120,7 @@ function App() {
     save = useRef(false),
     reset = useRef(false),
     blend = useRef(0);
-  config.current = detecting ? { ...c, paused: true } : c;
+  config.current = c;
   useEffect(() => {
     let stopped = false,
       timer: number,
@@ -461,10 +460,10 @@ function App() {
               </option>
             ))}
           </select>
-          <button disabled={detecting} onClick={() => set({ ...c, paused: !c.paused })}>
-            {detecting ? "Paused" : c.paused ? "Resume" : "Pause"}
+          <button onClick={() => set({ ...c, paused: !c.paused })}>
+            {c.paused ? "Resume" : "Pause"}
           </button>
-          <button disabled={detecting}
+          <button
             onClick={() => {
               reset.current = true;
               say("");
@@ -521,7 +520,7 @@ function App() {
       <main className="wrap">
         {showVision && <>
           <div className="toolbar"><h1>{tabs[tab]}</h1></div>
-          <Vision hosted={status.public_demo} onBusy={setDetecting} />
+          <Vision hosted={status.public_demo} />
         </>}
         {!showVision && toolbar}
         {tab === 0 && (

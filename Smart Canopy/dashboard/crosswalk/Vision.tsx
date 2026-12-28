@@ -1,12 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-export function Vision({
-  onBusy,
-  hosted,
-}: {
-  hosted: boolean;
-  onBusy: (value: boolean) => void;
-}) {
+export function Vision({ hosted }: { hosted: boolean }) {
   const preview = useRef<HTMLVideoElement>(null);
   const [live, setLive] = useState(false),
     [replayReady, setReplayReady] = useState(false);
@@ -15,7 +9,6 @@ export function Vision({
     [iou, setIou] = useState(0.5),
     [device, setDevice] = useState("auto");
   const [busy, setBusy] = useState(false),
-    [cached, setCached] = useState(false),
     [message, say] = useState(""),
     [movie, setMovie] = useState(""),
     [csv, setCsv] = useState("");
@@ -30,10 +23,6 @@ export function Vision({
     setSource(url);
     return () => URL.revokeObjectURL(url);
   }, [file]);
-  useEffect(() => {
-    onBusy(busy);
-  }, [busy, onBusy]);
-  useEffect(() => () => onBusy(false), [onBusy]);
   function clearResults() {
     setLive(false);
     setReplayReady(false);
@@ -57,7 +46,6 @@ export function Vision({
     setMovie("");
     setCsv("");
 
-    setCached(false);
     setBusy(true);
     say("Preparing detection…");
     let disposed = false,
@@ -207,7 +195,6 @@ export function Vision({
           if (d.error) return fail(d.error);
           if (d.ready) {
             engine = d.ready.toUpperCase();
-            setCached(Boolean(d.cached));
             if (d.cached) engine = "Cached demo";
             say(d.cached ? "Preparing demo…" : "Processing on " + engine + "…");
             if (file) {
@@ -386,9 +373,9 @@ export function Vision({
       <div className="visionActions">
         <span role="status" className={movie ? "complete" : ""}>
           {movie ? "✓ Detection complete" : message}
-          {hosted && busy && !cached && message.startsWith("CPU ·") && (
+          {hosted && busy && live && (
             <small className="speedNote">
-              Render’s free CPU may slow detection.
+              Render’s free CPU limits may slow detection compared with local runs.
             </small>
           )}
         </span>
