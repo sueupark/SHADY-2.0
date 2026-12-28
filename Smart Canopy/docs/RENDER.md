@@ -1,28 +1,28 @@
-# SHADY 2.0 · Render simulation
+# SHADY 2.0 on Render
 
-A single Docker web service builds the React/TypeScript crosswalk dashboard and serves it alongside FastAPI. The browser uses relative /api URLs. The included initial Random Forest uses synthetic data. Pedestrians and actuator movement are simulated. The hardware driver, firmware, private databases, raw recordings and local settings are excluded.
+The Docker service runs the same dashboard as the local app. Perception includes the crosswalk demo, uploads, webcam capture, tracking overlays, annotated MP4 and CSV downloads, and detection evaluation. The simulation remains separate. Public mode isolates visitor feedback and keeps the physical actuator disconnected.
 
-## Upload to GitHub
+## Deploy
 
-1. In the original development workspace, run `make render-package` after changes. This produces the upload folder and ZIP. If you already have this packaged README at the repository root, skip generation.
-2. Create an empty private repository at [GitHub](https://github.com/new). Leave the README, license and .gitignore options unselected.
-3. Use **uploading an existing file** or **Add file → Upload files**. Drag the contents of the extracted ZIP into the upload area. Commit to main. Do not upload the ZIP itself, the outer folder or the full development workspace. Use Command + Shift + . in Finder to reveal .dockerignore. The public package contains only the listed runtime files even if the browser omits this hidden file.
-4. At the repository root check Dockerfile, render.yaml, dashboard, config, src, requirements, models, data and reports. Confirm models/crosswalk/forest_initial.joblib and data/synthetic/crosswalk/scenarios.csv are present. Use only your own trusted model artifact.
+For the full GitHub repository, use the root `render.yaml` Blueprint. It sets the service root to `Smart Canopy`. For an existing Docker web service, use that same root directory, Dockerfile `./Dockerfile`, build context `.`, and health check `/healthz`. Deploy the latest commit. Ensure Git includes `models/yolo11n.pt`, the initial forest, `dashboard/crosswalk/demo.mp4` and `dashboard/crosswalk/ground_truth.csv`.
 
-## Deploy on Render
+For a standalone deployment, run `make render-package` from Smart Canopy. Extract `SHADY-Render.zip` into a repository root and use its own Blueprint with no root directory override. The package includes the demo and model weights. Confirm you have permission to publish them before sharing the service.
 
-1. Sign in to [Render](https://dashboard.render.com/), connect GitHub and grant access to this repository.
-2. Choose **New → Blueprint**, select the repository and main branch. Use the root render.yaml. Name the Blueprint, review the proposed single Free web service, then apply it. No secrets, database or separate frontend service are required.
-3. Alternatively create **one** Web Service from the same repository. Select Docker, leave Root Directory blank, use ./Dockerfile, choose Free and set the health check to /healthz. Leave the Docker command unset. The image defaults to public mode and uses Render's PORT.
-4. When live, open the generated onrender.com URL. Check /healthz for status ok and mode simulation. Open /api/status and verify public_demo is true, hardware.connected is false and hardware.position is null. The Overview starts empty. Wait for a queue or choose 4×. Verify predictions, AUTO, MANUAL, saved corrections and chart updates. Never enter physical hardware credentials.
-5. Push changes to the connected branch for subsequent deployments. Render's build log lists errors. Missing COPY inputs usually mean the uploaded files are nested or missing. A cold start can take about a minute.
+## Verify
 
-## Public demo limits
+Open `/healthz` and check the vision field. Open `/#perception`, run detection on the selected demo, then evaluate using the supplied labels. The five annotated frames are a sample. Test an upload and allow browser camera access over HTTPS for webcam capture.
 
-- One worker serves at most eight simultaneous simulation sessions. A new page load starts a fresh random session. Sessions expire after ten minutes without simulation updates. Hidden tabs suspend polling. Close spare tabs when done.
-- Each session has temporary SQLite history and corrections. Every five minutes the worker checks for new corrections and fits a session-specific candidate against the original synthetic training data. It evaluates both models on the same held-out split. Reset clears the scene and retains this tab's feedback. There is no account authentication. Treat all entries as non-sensitive demo data.
-- Render Free sleeps after 15 minutes without inbound traffic. Restart, redeploy and sleep lose all temporary changes. The bundled forest and original reports remain available. Export or persist research feedback separately before using a hosted demo for studies.
-- The service is a demonstration with illustrative clearance checks. No real hardware or live camera routes are provided. Keep one worker because simulation state lives in memory.
-- For local container testing, run `docker build -t shady-render .` and `docker run --rm -p 127.0.0.1:10000:10000 shady-render`. Open http://127.0.0.1:10000/.
+To check an extracted package locally, install the Dockerfile dependencies and httpx, run `npm ci --include=dev --prefix dashboard` and `npm run crosswalk:render --prefix dashboard`, then run these checks from the extracted root using the original repository's scripts.
 
-[GitHub upload instructions](https://docs.github.com/en/repositories/working-with-files/managing-files-in-a-repository/adding-a-file-to-a-repository) · [Render Blueprints](https://render.com/docs/infrastructure-as-code) · [Free hosting limits](https://render.com/docs/free)
+```sh
+SHADY_PUBLIC=1 PYTHONPATH=src python /path/to/scripts/check_render.py
+SHADY_PUBLIC=1 PYTHONPATH=src python /path/to/scripts/check_render_vision.py
+```
+
+## Runtime limits
+
+The Blueprint retains the free plan. Its 512 MB memory and 0.1 CPU can be insufficient for PyTorch, tracking and encoding. Use a larger CPU instance if the process is killed or processing is too slow. Apple MPS remains available on compatible local Macs.
+
+One worker accepts one active detection run at a time. Server processing uses temporary files and a 90-second input timeout. Upload MP4, MOV, WebM, MKV or AVI up to 100 MB. Download results before leaving the tab. Hosted camera frames and uploads go to the server. Only use footage you can share with the service. The public endpoint has no authentication. Restrict access before accepting sensitive footage.
+
+[Render compute plans](https://render.com/docs/compute-plans) · [Free service limits](https://render.com/docs/free)

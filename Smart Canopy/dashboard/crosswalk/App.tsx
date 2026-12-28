@@ -249,7 +249,7 @@ function App() {
     );
   const { site, energy, hardware } = status,
     tuning = c.tuning;
-  const showVision = tab === 1 && !status.public_demo;
+  const showVision = tab === 1;
   const change = status.comparison || status.demo;
   const comparison =
     energy &&
@@ -521,7 +521,7 @@ function App() {
       <main className="wrap">
         {showVision && <>
           <div className="toolbar"><h1>{tabs[tab]}</h1></div>
-          <Vision onBusy={setDetecting} />
+          <Vision hosted={status.public_demo} onBusy={setDetecting} />
         </>}
         {!showVision && toolbar}
         {tab === 0 && (

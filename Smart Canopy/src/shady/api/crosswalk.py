@@ -17,6 +17,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from shady.api.vision import router as vision_router
 from shady.decision.controller import DEFAULTS, Controller, Tuning
 from shady.learning.corrections import Corrections
 from shady.learning.crosswalk import FEATURES, OUT, ROOT
@@ -436,15 +437,13 @@ def retrain_demos():
 
 
 app = FastAPI(lifespan=lifespan, openapi_url=None if PUBLIC else "/openapi.json")
-if not PUBLIC:
-    from shady.api.vision import router
-    app.include_router(router)
+app.include_router(vision_router)
 lock = Lock()
 
 
 @app.get("/healthz")
 async def health():
-    return {"status": "ok", "mode": "simulation"}
+    return {"status": "ok", "mode": "simulation", "vision": "YOLO11n + ByteTrack"}
 
 
 @app.get("/api/status")

@@ -1,10 +1,12 @@
-"""Local-only video sessions. Keep the tracker and temporary media per run."""
+"""Local and hosted video sessions. Keep the tracker and temporary media per run."""
 import asyncio
 import csv
 import errno
 import logging
 import io
 import math
+import os
+import subprocess
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -15,6 +17,7 @@ from typing import Literal
 from shady.perception.detector import YoloPersonTracker
 from shady.perception.evaluate import score_detections
 
+HOSTED = os.getenv("SHADY_PUBLIC") == "1" or os.getenv("RENDER") == "true"
 router = APIRouter()
 busy = asyncio.Lock()  # ByteTrack resets a process-wide ID counter on startup.
 weights = Path(__file__).resolve().parents[3] / "models/yolo11n.pt"
@@ -108,6 +111,41 @@ def annotate(frame, tracker, motion, t, index, rows):
     return counts, cv2.imencode(".jpg", frame, [1, 82])[1].tobytes()
 
 
+class HostedWriter:
+    """Use bundled libx264 because Linux OpenCV wheels may lack an AVC encoder."""
+
+    def __init__(self, path, fps, size):
+        from imageio_ffmpeg import get_ffmpeg_exe
+
+        self.size = size
+        self.process = subprocess.Popen([
+            get_ffmpeg_exe(), "-loglevel", "error", "-nostdin",
+            "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", "%dx%d" % size,
+            "-r", str(fps), "-i", "pipe:0", "-an", "-c:v", "libx264",
+            "-threads", "1", "-preset", "ultrafast", "-crf", "23",
+            "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", "-pix_fmt", "yuv420p",
+            "-movflags", "+faststart", str(path),
+        ], stdin=subprocess.PIPE)
+
+    def write(self, frame):
+        if frame.shape[1::-1] != self.size:
+            raise ValueError("Video dimensions changed during recording.")
+        self.process.stdin.write(memoryview(frame))
+
+    def release(self):
+        try:
+            self.process.stdin.close()
+        finally:
+            if self.process.wait():
+                raise ValueError("Could not finish the annotated MP4.")
+
+
+async def receive(method):
+    if HOSTED:
+        return await asyncio.wait_for(method(), timeout=90)
+    return await method()
+
+
 async def run(ws, folder, settings):
     import cv2
     import numpy as np
@@ -117,11 +155,19 @@ async def run(ws, folder, settings):
     source = folder / "input.mp4"
     if not camera:
         with source.open("wb") as out:
-            while chunk := await ws.receive_bytes():
+            while chunk := await receive(ws.receive_bytes):
                 if out.tell()+len(chunk) > 100*1024**2:
                     raise ValueError("Choose a clip under 100 MB.")
                 out.write(chunk)
-    cap = None if camera else cv2.VideoCapture(str(source), cv2.CAP_FFMPEG)
+    cap = None
+    if not camera:
+        if HOSTED:
+            with source.open("rb") as video:
+                header = video.read(16)
+            if not (header[4:8] in (b"ftyp", b"moov", b"wide", b"mdat")
+                    or header.startswith(b"\x1aE\xdf\xa3") or header[8:12] == b"AVI "):
+                raise ValueError("Choose an MP4, MOV, WebM, MKV or AVI video.")
+        cap = await asyncio.to_thread(cv2.VideoCapture, str(source), cv2.CAP_FFMPEG)
     writer = None
     output = folder / "tracked.mp4"
     data = folder / "tracks.csv"
@@ -137,9 +183,11 @@ async def run(ws, folder, settings):
             rows.writerow("frame_index x1 y1 x2 y2 confidence track_id state".split())
             while True:
                 if camera:
-                    chunk = await ws.receive_bytes()
+                    chunk = await receive(ws.receive_bytes)
                     if not chunk:
                         break
+                    if HOSTED and not chunk.startswith(b"\xff\xd8"):
+                        raise ValueError("Invalid camera frame.")
                     frame = cv2.imdecode(np.frombuffer(chunk, np.uint8), 1)
                     t = time.monotonic()-start
                 else:
@@ -150,24 +198,27 @@ async def run(ws, folder, settings):
                 if frame is None or frame.size > 4096*2160*3:
                     raise ValueError("Use a valid video up to 4K.")
                 if writer is None:
-                    writer = cv2.VideoWriter(str(output), cv2.VideoWriter_fourcc(*"avc1"), fps, frame.shape[1::-1])
-                    if not writer.isOpened():
-                        raise ValueError("H.264 encoding is unavailable in this OpenCV build.")
+                    if HOSTED:
+                        writer = HostedWriter(output, fps, frame.shape[1::-1])
+                    else:
+                        writer = cv2.VideoWriter(str(output), cv2.VideoWriter_fourcc(*"avc1"), fps, frame.shape[1::-1])
+                        if not writer.isOpened():
+                            raise ValueError("H.264 encoding is unavailable in this OpenCV build.")
                 counts, jpeg = await asyncio.to_thread(annotate, frame, tracker, motion, t, index, rows)
                 await asyncio.to_thread(writer.write, frame)
                 await ws.send_json({"counts": counts, "frame": index, "seconds": t})
                 await ws.send_bytes(jpeg)
                 index += 1
                 if not camera:
-                    if await ws.receive_text() == "stop":
+                    if await receive(ws.receive_text) == "stop":
                         break
-                if output.stat().st_size > 150*1024**2 or index >= 18000:
+                if (output.exists() and output.stat().st_size > 150*1024**2) or index >= 18000:
                     break
     finally:
         if cap is not None:
             cap.release()
         if writer is not None:
-            writer.release()
+            await asyncio.to_thread(writer.release)
     if not index:
         raise ValueError("No frames decoded.")
     for path in (data, output):
@@ -181,7 +232,10 @@ async def run(ws, folder, settings):
 @router.websocket("/api/vision")
 async def vision(ws: WebSocket):
     host = ws.headers.get("host", "")
-    if ws.headers.get("origin") != "http://"+host or host.split(":")[0] not in ("localhost","127.0.0.1"):
+    origin = ws.headers.get("origin")
+    local = host.split(":")[0] in ("localhost", "127.0.0.1") and origin == "http://" + host
+    secure = HOSTED and host and origin == "https://" + host
+    if not (local or secure):
         await ws.close()
         return
     await ws.accept()
@@ -189,20 +243,23 @@ async def vision(ws: WebSocket):
         if busy.locked():
             raise ValueError("Another video is running. Stop it before starting a new one.")
         async with busy:
-            settings = Settings(**await ws.receive_json())
+            settings = Settings(**await receive(ws.receive_json))
             with TemporaryDirectory() as folder:
                 await run(ws, Path(folder), settings)
     except WebSocketDisconnect:
         return
+    except asyncio.TimeoutError:
+        await ws.send_json({"error": "Video session timed out. Start a new run."})
     except ValueError as exc:
         await ws.send_json({"error": str(exc)[:240]})
     except Exception as exc:
         logging.getLogger(__name__).exception("Video processing failed")
         if isinstance(exc, OSError) and exc.errno in (errno.ENOSPC, errno.EDQUOT):
-            message = "Low disk space. Free up space on your device and try again."
+            message = ("Server storage is full. Try again later." if HOSTED else
+                       "Low disk space. Free up space on your device and try again.")
         elif isinstance(exc, FileNotFoundError) and "No usable temporary directory" in str(exc):
             message = "Cannot create temporary files. Check storage and folder permissions."
         else:
-            message = "Video processing failed. Check the local server log for details."
+            message = "Video processing failed. Check the server log for details."
         await ws.send_json({"error": message})
     await ws.close()

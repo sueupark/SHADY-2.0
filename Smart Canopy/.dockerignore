@@ -6,6 +6,12 @@
 !dashboard/crosswalk/index.html
 !dashboard/crosswalk/App.tsx
 !dashboard/crosswalk/Vision.tsx
+!dashboard/crosswalk/demo.mp4
+!dashboard/crosswalk/ground_truth.csv
+!models/yolo11n.pt
+!src/shady/api/vision.py
+!src/shady/perception/detector.py
+!src/shady/perception/evaluate.py
 !dashboard/crosswalk/Scene.tsx
 !dashboard/crosswalk/Chart.tsx
 !dashboard/crosswalk/style.css

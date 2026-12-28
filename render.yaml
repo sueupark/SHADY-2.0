@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: shady-crosswalk
+    runtime: docker
+    plan: free
+    rootDir: "Smart Canopy"
+    dockerContext: .
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      - key: SHADY_PUBLIC
+        value: "1"

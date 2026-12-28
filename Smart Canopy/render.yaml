@@ -3,6 +3,7 @@ services:
     name: shady-crosswalk
     runtime: docker
     plan: free
+    dockerContext: .
     dockerfilePath: ./Dockerfile
     healthCheckPath: /healthz
     envVars:

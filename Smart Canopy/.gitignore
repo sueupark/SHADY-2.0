@@ -24,6 +24,7 @@ data/synthetic/**
 !data/simulated/.gitkeep
 !data/synthetic/.gitkeep
 models/**
+!models/yolo11n.pt
 !models/README.md
 logs/**
 !logs/.gitkeep

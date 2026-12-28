@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-export function Vision({ onBusy }: { onBusy: (value: boolean) => void }) {
+export function Vision({ onBusy, hosted }: { hosted: boolean; onBusy: (value: boolean) => void }) {
   const preview = useRef<HTMLVideoElement>(null);
   const [live, setLive] = useState(false),
     [replayReady, setReplayReady] = useState(false);
@@ -111,7 +111,7 @@ export function Vision({ onBusy }: { onBusy: (value: boolean) => void }) {
         capture.height = camera.videoHeight;
       }
       if (disposed) return;
-      const socket = new WebSocket("ws://" + location.host + "/api/vision");
+      const socket = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/vision");
       ws = socket;
       let parts: Blob[] = [],
         output = "",
@@ -143,7 +143,7 @@ export function Vision({ onBusy }: { onBusy: (value: boolean) => void }) {
           }),
         );
       socket.onclose = () => {
-        if (!done) fail("Connection closed. Check the local vision server.");
+        if (!done) fail("Connection closed. Try starting detection again.");
       };
       socket.onmessage = async (event) => {
         if (disposed) return;
@@ -274,9 +274,9 @@ export function Vision({ onBusy }: { onBusy: (value: boolean) => void }) {
     <section className="vision perceptionCategory">
       <div className="categoryHeading">
         <h2>Pedestrian Detection &amp; Tracking</h2>
-        <small>Local · YOLO11n · ByteTrack</small>
+        <small>{hosted ? "Server" : "Local"} · YOLO11n · ByteTrack</small>
       </div>
-      <p>Analyse a video or record a webcam clip.</p>
+      <p>Analyse a video or record a webcam clip.{hosted && " Video is processed on the server and temporary files are deleted after each session."}</p>
       <div className="modes" role="group" aria-label="Video source">
         {["Demo", "Video file", "Webcam"].map((source) => (
           <button
@@ -336,8 +336,8 @@ export function Vision({ onBusy }: { onBusy: (value: boolean) => void }) {
             value={device}
             onChange={(e) => setDevice(e.target.value)}
           >
-            <option value="auto">Auto · MPS / CPU</option>
-            <option value="mps">Apple MPS</option>
+            <option value="auto">{hosted ? "Auto · CPU" : "Auto · MPS / CPU"}</option>
+            {!hosted && <option value="mps">Apple MPS</option>}
             <option value="cpu">CPU</option>
           </select>
         </label>
