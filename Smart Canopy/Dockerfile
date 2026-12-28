@@ -4,7 +4,7 @@ COPY dashboard/package.json dashboard/package-lock.json ./
 RUN npm ci --include=dev --no-audit --no-fund
 COPY dashboard/tsconfig.json ./
 COPY dashboard/crosswalk ./crosswalk
-RUN npm run crosswalk
+RUN npm run crosswalk:render
 
 FROM python:3.11-slim-bookworm
 WORKDIR /app

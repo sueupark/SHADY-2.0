@@ -5,6 +5,7 @@
 !dashboard/tsconfig.json
 !dashboard/crosswalk/index.html
 !dashboard/crosswalk/App.tsx
+!dashboard/crosswalk/Vision.tsx
 !dashboard/crosswalk/Scene.tsx
 !dashboard/crosswalk/Chart.tsx
 !dashboard/crosswalk/style.css
