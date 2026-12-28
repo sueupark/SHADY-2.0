@@ -568,7 +568,6 @@ footer {
   }
 }
 .visionTools {display:flex;align-items:center;flex-wrap:wrap;gap:14px}
-.vision canvas:not([hidden]),.vision video {display:block;width:100%;max-height:65vh;object-fit:contain;background:#101827;border-radius:10px;margin:12px auto}
 .vision summary,.vision a {color:#1d4ed8;cursor:pointer;font-weight:600}
 .vision .row {flex-wrap:wrap; gap:6px}
 .vision .row small {color:var(--quiet);font-size:13px}
@@ -580,3 +579,23 @@ footer {
 .visionKey span::before {content:"";display:inline-block;width:10px;height:10px;margin-right:7px;border-radius:50%;background:#1e57e1}
 .visionKey span+span::before {background:#00766b}
 @media(max-width:480px){.visionGrid {grid-template-columns:1fr}}
+.filePick {display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;border-radius:10px;border:1px dashed #cbd5e1;background:#f8fafc;margin:14px 0}
+.filePick span {color:var(--quiet);overflow-wrap:anywhere;flex:1;min-width:120px}
+.vision .evaluate {border-top:1px solid var(--line);padding-top:16px;margin:20px 0 0}
+.demoCredit {text-align:right;font-size:12px;color:var(--quiet);margin-top:12px}
+.demoCredit a {color:#475569;font-weight:500}
+.visionActions {display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--quiet);font-size:13px;min-height:44px}
+.visionActions .complete {color:#047857;font-weight:650}
+.vision .primary {margin:0 0 0 auto}
+.vision .filePick button,.visionActions button {height:42px;min-width:128px}
+.vision .filePick button {margin-top:0}
+.visionOutput {margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.visionPlayer {position:relative;background:#000;height:clamp(200px,42vh,460px);border-radius:10px;overflow:hidden}
+.visionPlayer video,.visionPlayer canvas {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:black;display:block}
+.visionPlayer canvas,.visionPlayer .replay {opacity:0;pointer-events:none}
+.visionPlayer .visible {opacity:1;pointer-events:auto}
+.visionKey {margin:16px 0 20px}
+.vision .evaluate code {overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){
+  .visionPlayer canvas,.visionPlayer .replay {transition:opacity .18s ease}
+}

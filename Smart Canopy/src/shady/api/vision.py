@@ -1,12 +1,13 @@
 """Local-only video sessions. Keep the tracker and temporary media per run."""
 import asyncio
 import csv
+import io
 import math
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import HTTPException, APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 from typing import Literal
 from shady.perception.detector import YoloPersonTracker
@@ -22,7 +23,38 @@ class Settings(BaseModel):
     device: Literal["auto", "cpu", "mps"]
     confidence: float = Field(ge=.01, le=1)
     iou: float = Field(ge=.01, le=1)
-    labels: str = Field(default="", max_length=4_000_000)
+
+
+class Evaluation(BaseModel):
+    predictions: str = Field(max_length=32_000_000)
+    labels: str = Field(max_length=4_000_000)
+    frames: int = Field(gt=0, le=18000)
+
+
+@router.post("/api/vision/evaluate")
+def evaluate(data: Evaluation):
+    labels = data.labels.lstrip("\ufeff")
+    try:
+        reader = csv.DictReader(io.StringIO(labels))
+        fields = ["frame_index", "x1", "y1", "x2", "y2"]
+        if reader.fieldnames != fields:
+            raise ValueError("Use the five template columns. The tracks export contains predictions.")
+        for row in reader:
+            if not 0 <= int(row["frame_index"]) < data.frames:
+                raise ValueError("Frame numbers must refer to this processed clip.")
+            box = [row[k] for k in fields[1:]]
+            if any(box):
+                x, y, right, bottom = map(float, box)
+                if not (0 <= x < right < math.inf and 0 <= y < bottom < math.inf):
+                    raise ValueError("Check the box coordinates.")
+        with TemporaryDirectory() as folder:
+            pred, truth = Path(folder)/"tracks.csv", Path(folder)/"labels.csv"
+            pred.write_text(data.predictions)
+            truth.write_text(labels)
+            scores = score_detections(pred, truth)
+            return {k: scores[k] for k in ("precision", "recall", "f1", "mean_matched_iou", "frames")}
+    except (ValueError, KeyError, TypeError, csv.Error) as exc:
+        raise HTTPException(422, "Check your labels. " + str(exc)[:140]) from exc
 
 
 class Motion:
@@ -136,14 +168,6 @@ async def run(ws, folder, settings):
             writer.release()
     if not index:
         raise ValueError("No frames decoded.")
-    if settings.labels and not camera:
-        labels = folder / "labels.csv"
-        labels.write_text(settings.labels.lstrip("\ufeff"))
-        try:
-            metrics = score_detections(data, labels)
-            await ws.send_json({"metrics": {k: metrics[k] for k in ("precision","recall","f1","mean_matched_iou","frames")}})
-        except (ValueError, TypeError, KeyError):
-            await ws.send_json({"warning": "Check the label CSV format."})
     for path in (data, output):
         await ws.send_json({"file": path.name})
         with path.open("rb") as handle:

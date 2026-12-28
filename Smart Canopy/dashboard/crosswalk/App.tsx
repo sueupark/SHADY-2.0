@@ -94,6 +94,7 @@ const pct = (n: number | null) => (n == null ? "N/A" : n.toFixed(1) + "%");
 function App() {
   const params = new URLSearchParams(location.search);
   const start = params.get("case") || "Sunny";
+  const [detecting, setDetecting] = useState(false);
   const [c, set] = useState({ ...defaults, ...cases[start] }),
     [r, render] = useState<Result>(),
     [status, update] = useState<Status>();
@@ -120,7 +121,7 @@ function App() {
     save = useRef(false),
     reset = useRef(false),
     blend = useRef(0);
-  config.current = c;
+  config.current = detecting ? { ...c, paused: true } : c;
   useEffect(() => {
     let stopped = false,
       timer: number,
@@ -460,8 +461,13 @@ function App() {
         </div>
       </nav>
       <main className="wrap">
+        {tab === 1 && !status.public_demo && <>
+          <div className="toolbar"><h1>{tabs[tab]}</h1></div>
+          <Vision onBusy={setDetecting} />
+        </>}
         <div className="toolbar">
-          <h1>{tabs[tab]}</h1>
+          {tab === 1 && !status.public_demo ? <h2>Simulation</h2> : <h1>{tabs[tab]}</h1>}
+
           <div className="tools">
             <select
               aria-label="Scenario"
@@ -484,10 +490,10 @@ function App() {
                 </option>
               ))}
             </select>
-            <button onClick={() => set({ ...c, paused: !c.paused })}>
-              {c.paused ? "Resume" : "Pause"}
+            <button disabled={detecting} onClick={() => set({ ...c, paused: !c.paused })}>
+              {detecting ? "Paused" : c.paused ? "Resume" : "Pause"}
             </button>
-            <button
+            <button disabled={detecting}
               onClick={() => {
                 reset.current = true;
                 say("");
@@ -554,7 +560,7 @@ function App() {
         )}
         {tab === 1 && (
           <>
-            {!status.public_demo && <Vision />}
+
             <div className="split">
               <article>{spatial}</article>
               <aside>

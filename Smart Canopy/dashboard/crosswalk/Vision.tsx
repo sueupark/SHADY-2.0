@@ -1,34 +1,55 @@
 import { useEffect, useRef, useState } from "react";
 
-export function Vision() {
+export function Vision({ onBusy }: { onBusy: (value: boolean) => void }) {
+  const preview = useRef<HTMLVideoElement>(null);
+  const [live, setLive] = useState(false),
+    [replayReady, setReplayReady] = useState(false);
+  const [source, setSource] = useState("");
   const [confidence, confidenceSet] = useState(0.25),
     [iou, setIou] = useState(0.5),
     [device, setDevice] = useState("auto");
   const [busy, setBusy] = useState(false),
     [message, say] = useState(""),
     [movie, setMovie] = useState(""),
-    [csv, setCsv] = useState(""),
-    [metrics, setMetrics] = useState("");
-  const [webcam, setWebcam] = useState(false),
+    [csv, setCsv] = useState("");
+  const [mode, setMode] = useState("Demo"),
+    webcam = mode === "Webcam",
+    demo = mode === "Demo",
     [file, setFile] = useState<File>(),
     [origin, setOrigin] = useState("real");
+  useEffect(() => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setSource(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  useEffect(() => {
+    onBusy(busy);
+  }, [busy, onBusy]);
+  useEffect(() => () => onBusy(false), [onBusy]);
   function clearResults() {
+    setLive(false);
+    setReplayReady(false);
     cleanup.current();
     setMovie("");
     setCsv("");
-    setMetrics("");
+
     say("");
   }
   const canvas = useRef<HTMLCanvasElement>(null),
-    labels = useRef<HTMLInputElement>(null);
+    picker = useRef<HTMLInputElement>(null),
+    frames = useRef(0);
   const cleanup = useRef(() => {}),
     finish = useRef(() => {});
   useEffect(() => () => cleanup.current(), []);
   async function run(file?: File) {
+    preview.current?.pause();
+    setReplayReady(false);
+    setLive(false);
     cleanup.current();
     setMovie("");
     setCsv("");
-    setMetrics("");
+
     setBusy(true);
     say("Loading YOLO11n…");
     let disposed = false,
@@ -62,10 +83,15 @@ export function Vision() {
     try {
       if (file && file.size > 100 * 1024 ** 2)
         throw Error("Select a video under 100 MB.");
-      const labelFile = labels.current?.files?.[0];
-      if (file && labelFile && labelFile.size > 4000000)
-        throw Error("Labels must be under 4 MB.");
-      const text = file && labelFile ? await labelFile.text() : "";
+      if (demo) {
+        const response = await fetch("/demo.mp4");
+        if (!response.ok)
+          throw Error("Demo unavailable. Choose a video instead.");
+        file = new File([await response.blob()], "crosswalk.mp4", {
+          type: "video/mp4",
+        });
+        if (disposed) return;
+      }
       const camera = document.createElement("video"),
         capture = document.createElement("canvas");
       if (!file) {
@@ -114,7 +140,6 @@ export function Vision() {
             confidence,
             iou,
             device,
-            labels: text,
           }),
         );
       socket.onclose = () => {
@@ -143,7 +168,10 @@ export function Vision() {
             }
             screen.getContext("2d")!.drawImage(bitmap, 0, 0);
             bitmap.close();
-            if (!started) started = performance.now();
+            if (!started) {
+              started = performance.now();
+              setLive(true);
+            }
             if (file)
               setTimeout(
                 () => {
@@ -181,6 +209,7 @@ export function Vision() {
             } else sendCamera();
           }
           if (d.counts) {
+            frames.current = d.frame + 1;
             seconds = d.seconds;
             say(
               engine +
@@ -193,23 +222,6 @@ export function Vision() {
                 " moving · " +
                 (d.counts.Tracking + d.counts.Detecting) +
                 " new",
-            );
-          }
-          if (d.warning) setMetrics(d.warning);
-          if (d.metrics) {
-            const m = d.metrics,
-              p = (v: number) => (v * 100).toFixed(1) + "%";
-            setMetrics(
-              "Detection at IoU ≥ 0.50 · " +
-                m.frames +
-                " labeled frames · Precision " +
-                p(m.precision) +
-                " · Recall " +
-                p(m.recall) +
-                " · F1 " +
-                p(m.f1) +
-                " · Mean matched IoU " +
-                p(m.mean_matched_iou),
             );
           }
           if (d.file) {
@@ -246,7 +258,7 @@ export function Vision() {
               done = true;
               setBusy(false);
               setMovie(url);
-              say("Replay · " + engine + " · Silent MP4");
+              say("Detection complete");
               release();
             }
           }
@@ -266,43 +278,49 @@ export function Vision() {
       </div>
       <p>Analyse a video or record a webcam clip.</p>
       <div className="modes" role="group" aria-label="Video source">
-        {[false, true].map((camera) => (
+        {["Demo", "Video file", "Webcam"].map((source) => (
           <button
-            key={String(camera)}
-            aria-pressed={webcam === camera}
+            key={source}
+            aria-pressed={mode === source}
             disabled={busy}
             onClick={() => {
-              if (webcam !== camera) {
-                clearResults();
-                setFile(undefined);
-                setWebcam(camera);
-              }
+              if (source === mode) return;
+              clearResults();
+              setMode(source);
+              setFile(undefined);
+              setOrigin("real");
             }}
           >
-            {camera ? "Webcam" : "Video file"}
+            {source}
           </button>
         ))}
       </div>
-      {!webcam && (
-        <label>
-          Video · up to 100 MB{" "}
+      {mode === "Video file" && (
+        <div className="filePick">
           <input
+            hidden
+            ref={picker}
             type="file"
             accept="video/*"
-            disabled={busy}
             onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (!f) return;
               clearResults();
-              setFile(e.target.files?.[0]);
-              if (labels.current) labels.current.value = "";
+              setFile(f);
             }}
           />
-        </label>
+          <button disabled={busy} onClick={() => picker.current?.click()}>
+            {file ? "Replace video" : "Choose video"}
+          </button>
+          <span>{file ? file.name : "Up to 100 MB"}</span>
+        </div>
       )}
       <div className="visionGrid">
         <label>
           Data origin
           <select
-            disabled={busy || webcam}
+            disabled={busy || webcam || demo}
             value={webcam ? "real" : origin}
             onChange={(e) => setOrigin(e.target.value)}
           >
@@ -348,38 +366,70 @@ export function Vision() {
           />
         </label>
       </div>
-      {file && (
-        <details key={file.name}>
-          <summary>Evaluate with ground truth</summary>
-          <p>
-            Attach a CSV with zero-based frame_index,x1,y1,x2,y2 in pixels. Only
-            labeled frames are scored.
-          </p>
-          <input
-            type="file"
-            accept=".csv"
-            aria-label="Ground truth CSV"
-            disabled={busy}
-            ref={labels}
-          />
-        </details>
+      <div className="visionActions">
+        <span role="status" className={movie ? "complete" : ""}>
+          {movie ? "✓ Detection complete" : message}
+        </span>
+        {busy ? (
+          <button onClick={() => finish.current()}>Finish</button>
+        ) : (
+          <button
+            className="primary"
+            disabled={!demo && !webcam && !file}
+            onClick={() => void run(file)}
+          >
+            {webcam ? "Start webcam" : "Run detection"}
+          </button>
+        )}
+      </div>
+      {(demo || file || busy || movie) && (
+        <div className="visionOutput">
+          <div className="visionPlayer">
+            {!movie && !webcam && (
+              <video
+                ref={preview}
+                src={demo ? "/demo.mp4" : source || undefined}
+                controls={!busy}
+                muted
+                playsInline
+                preload="auto"
+                aria-label="Original footage"
+              />
+            )}
+            <canvas
+              className={
+                live && (busy || movie) ? "visible" : ""
+              }
+              ref={canvas}
+            />
+            {movie && (
+              <video
+                className={replayReady ? "replay visible" : "replay"}
+                src={movie}
+                controls
+                playsInline
+                preload="auto"
+                onLoadedData={() => setReplayReady(true)}
+                aria-label="Annotated replay"
+              />
+            )}
+          </div>
+        </div>
       )}
-      {busy ? (
-        <button onClick={() => finish.current()}>Finish</button>
-      ) : (
-        <button
-          className="primary"
-          disabled={!webcam && !file}
-          onClick={() => void run(file)}
-        >
-          {webcam ? "Start webcam" : "Run detection"}
-        </button>
+      {demo && !busy && !movie && (
+        <div className="demoCredit">
+          Demo footage ·{" "}
+          <a
+            target="_blank"
+            rel="noreferrer"
+            href="https://www.shutterstock.com/video/clip-3936424311-parnu-estonia---september-09-2025diverse-group"
+          >
+            Shutterstock ↗
+          </a>
+        </div>
       )}
-      {message && <p>{message}</p>}
-      <canvas hidden={!busy} ref={canvas} />
       {movie && (
         <>
-          <video src={movie} controls playsInline />
           <div className="visionKey">
             <span>
               <b>Waiting</b> · Limited movement for at least 2 seconds
@@ -388,7 +438,7 @@ export function Vision() {
               <b>Moving</b> · Movement detected
             </span>
           </div>
-          <p>Video estimates are independent of the simulation below.</p>
+
           <div className="visionTools">
             <a download="tracked.mp4" href={movie}>
               Download annotated MP4
@@ -401,7 +451,98 @@ export function Vision() {
           </div>
         </>
       )}
-      {metrics && <p>{metrics}</p>}
+      {movie && csv && <Evaluation predictions={csv} frames={frames.current} />}
     </section>
+  );
+}
+
+function Evaluation({
+  predictions,
+  frames,
+}: {
+  predictions: string;
+  frames: number;
+}) {
+  const picker = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File>(),
+    [message, setMessage] = useState(""),
+    [busy, setBusy] = useState(false);
+  async function score() {
+    if (!file) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      if (file.size > 4000000) throw Error("Labels must be under 4 MB.");
+      const labels = await file.text();
+      if (labels.split(/\r?\n/, 1)[0].includes("track_id")) {
+        setMessage(
+          "This file contains the detector’s predictions. Choose a CSV of boxes you marked by hand, or skip evaluation.",
+        );
+        return;
+      }
+      const response = await fetch("/api/vision/evaluate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          predictions: await (await fetch(predictions)).text(),
+          labels,
+          frames,
+        }),
+      });
+      const m = await response.json();
+      if (!response.ok)
+        throw Error(
+          typeof m.detail === "string" ? m.detail : "Check the label CSV.",
+        );
+      const pct = (n: number) => (n * 100).toFixed(1) + "%";
+      setMessage(
+        [
+          m.frames + " labeled frame(s)",
+          "Precision " + pct(m.precision),
+          "Recall " + pct(m.recall),
+          "F1 " + pct(m.f1),
+          "Mean matched IoU " + pct(m.mean_matched_iou),
+        ].join(" · "),
+      );
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <details className="evaluate">
+      <summary>Evaluate detection accuracy</summary>
+      <p>
+        To check accuracy, compare the detections with boxes you mark by hand.
+        If you only have <code>tracks.csv</code>, skip this step.
+      </p>
+      <p>
+        Choose a few frames (0–{frames - 1}). For each person, record the frame
+        number and the top-left and bottom-right corners of their box in pixels.
+        Save one row per person under this CSV header:
+      </p>
+      <code>frame_index,x1,y1,x2,y2</code>
+      <div className="filePick">
+        <input
+          hidden
+          ref={picker}
+          type="file"
+          accept=".csv"
+          onChange={(e) => {
+            setMessage("");
+            setFile(e.target.files?.[0]);
+          }}
+        />
+        <button disabled={busy} onClick={() => picker.current?.click()}>
+          Choose labels CSV
+        </button>
+        {file && <span>{file.name}</span>}
+        <button className="primary" disabled={!file || busy} onClick={score}>
+          Evaluate
+        </button>
+      </div>
+      <p role="status">{message}</p>
+    </details>
   );
 }
