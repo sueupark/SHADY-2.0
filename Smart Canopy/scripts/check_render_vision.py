@@ -13,11 +13,12 @@ assert PUBLIC
 headers = {"host": "test.onrender.com", "origin": "https://test.onrender.com"}
 
 
-def track(client, clip, camera=False):
+def track(client, clip, camera=False, demo=False):
     with client.websocket_connect("/api/vision", headers=headers) as ws:
-        ws.send_json(dict(camera=camera, confidence=.25, iou=.5, device="auto"))
-        assert ws.receive_json() == {"ready": "cpu"}
-        if not camera:
+        ws.send_json(dict(demo=demo, camera=camera, confidence=.25, iou=.5, device="auto"))
+        ready = ws.receive_json()
+        assert ready["ready"] == "cpu" and ready.get("cached", False) == demo
+        if not camera and not demo:
             for i in range(0, len(clip), 524288):
                 ws.send_bytes(clip[i:i+524288])
             ws.send_bytes(b"")
@@ -65,6 +66,12 @@ with TestClient(app) as client:
     labels = client.get("/ground_truth.csv")
     assert demo.status_code == labels.status_code == 200
     tracks = track(client, demo.content)
+    from shady.api.vision import CACHE, Settings, cached_demo
+    if CACHE.is_file():
+        assert track(client, None, demo=True) == tracks
+        for conf, iou in ((.4, .5), (.25, .7)):
+            assert cached_demo(Settings(camera=False, demo=True, device="auto",
+                                        confidence=conf, iou=iou)) is None
     assert {"Moving", "Waiting"} <= {row["state"] for row in csv.DictReader(io.StringIO(tracks))}
     scores = client.post("/api/vision/evaluate", json=dict(predictions=tracks, labels=labels.text, frames=351))
     assert scores.json()["frames"] == 5, scores.text

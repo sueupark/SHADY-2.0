@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 
-export function Vision({ onBusy, hosted }: { hosted: boolean; onBusy: (value: boolean) => void }) {
+export function Vision({
+  onBusy,
+  hosted,
+}: {
+  hosted: boolean;
+  onBusy: (value: boolean) => void;
+}) {
   const preview = useRef<HTMLVideoElement>(null);
   const [live, setLive] = useState(false),
     [replayReady, setReplayReady] = useState(false);
@@ -9,6 +15,7 @@ export function Vision({ onBusy, hosted }: { hosted: boolean; onBusy: (value: bo
     [iou, setIou] = useState(0.5),
     [device, setDevice] = useState("auto");
   const [busy, setBusy] = useState(false),
+    [cached, setCached] = useState(false),
     [message, say] = useState(""),
     [movie, setMovie] = useState(""),
     [csv, setCsv] = useState("");
@@ -50,8 +57,9 @@ export function Vision({ onBusy, hosted }: { hosted: boolean; onBusy: (value: bo
     setMovie("");
     setCsv("");
 
+    setCached(false);
     setBusy(true);
-    say("Loading YOLO11n…");
+    say("Preparing detection…");
     let disposed = false,
       stopping = false,
       done = false,
@@ -83,7 +91,7 @@ export function Vision({ onBusy, hosted }: { hosted: boolean; onBusy: (value: bo
     try {
       if (file && file.size > 100 * 1024 ** 2)
         throw Error("Select a video under 100 MB.");
-      if (demo) {
+      if (demo && !hosted) {
         const response = await fetch("/demo.mp4");
         if (!response.ok)
           throw Error("Demo unavailable. Choose a video instead.");
@@ -94,7 +102,7 @@ export function Vision({ onBusy, hosted }: { hosted: boolean; onBusy: (value: bo
       }
       const camera = document.createElement("video"),
         capture = document.createElement("canvas");
-      if (!file) {
+      if (webcam) {
         stream = await navigator.mediaDevices.getUserMedia({
           video: { width: { ideal: 960 } },
           audio: false,
@@ -111,7 +119,11 @@ export function Vision({ onBusy, hosted }: { hosted: boolean; onBusy: (value: bo
         capture.height = camera.videoHeight;
       }
       if (disposed) return;
-      const socket = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/vision");
+      const socket = new WebSocket(
+        (location.protocol === "https:" ? "wss://" : "ws://") +
+          location.host +
+          "/api/vision",
+      );
       ws = socket;
       let parts: Blob[] = [],
         output = "",
@@ -136,7 +148,8 @@ export function Vision({ onBusy, hosted }: { hosted: boolean; onBusy: (value: bo
       socket.onopen = () =>
         socket.send(
           JSON.stringify({
-            camera: !file,
+            camera: webcam,
+            demo: demo && hosted,
             confidence,
             iou,
             device,
@@ -172,7 +185,7 @@ export function Vision({ onBusy, hosted }: { hosted: boolean; onBusy: (value: bo
               started = performance.now();
               setLive(true);
             }
-            if (file)
+            if (!webcam)
               setTimeout(
                 () => {
                   if (socket.readyState === 1)
@@ -194,7 +207,9 @@ export function Vision({ onBusy, hosted }: { hosted: boolean; onBusy: (value: bo
           if (d.error) return fail(d.error);
           if (d.ready) {
             engine = d.ready.toUpperCase();
-            say("Processing on " + engine + "…");
+            setCached(Boolean(d.cached));
+            if (d.cached) engine = "Cached demo";
+            say(d.cached ? "Preparing demo…" : "Processing on " + engine + "…");
             if (file) {
               for (let i = 0; i < file.size && !stopping; i += 524288) {
                 while (
@@ -206,7 +221,7 @@ export function Vision({ onBusy, hosted }: { hosted: boolean; onBusy: (value: bo
                 socket.send(file.slice(i, i + 524288));
               }
               socket.send(new Blob());
-            } else sendCamera();
+            } else if (webcam) sendCamera();
           }
           if (d.counts) {
             frames.current = d.frame + 1;
@@ -276,7 +291,7 @@ export function Vision({ onBusy, hosted }: { hosted: boolean; onBusy: (value: bo
         <h2>Pedestrian Detection &amp; Tracking</h2>
         <small>{hosted ? "Server" : "Local"} · YOLO11n · ByteTrack</small>
       </div>
-      <p>Analyse a video or record a webcam clip.{hosted && " Video is processed on the server and temporary files are deleted after each session."}</p>
+      <p>Analyse a video or record a webcam clip.</p>
       <div className="modes" role="group" aria-label="Video source">
         {["Demo", "Video file", "Webcam"].map((source) => (
           <button
@@ -336,7 +351,9 @@ export function Vision({ onBusy, hosted }: { hosted: boolean; onBusy: (value: bo
             value={device}
             onChange={(e) => setDevice(e.target.value)}
           >
-            <option value="auto">{hosted ? "Auto · CPU" : "Auto · MPS / CPU"}</option>
+            <option value="auto">
+              {hosted ? "Auto · CPU" : "Auto · MPS / CPU"}
+            </option>
             {!hosted && <option value="mps">Apple MPS</option>}
             <option value="cpu">CPU</option>
           </select>
@@ -369,6 +386,11 @@ export function Vision({ onBusy, hosted }: { hosted: boolean; onBusy: (value: bo
       <div className="visionActions">
         <span role="status" className={movie ? "complete" : ""}>
           {movie ? "✓ Detection complete" : message}
+          {hosted && busy && !cached && message.startsWith("CPU ·") && (
+            <small className="speedNote">
+              Render’s free CPU may slow detection.
+            </small>
+          )}
         </span>
         {busy ? (
           <button onClick={() => finish.current()}>Finish</button>

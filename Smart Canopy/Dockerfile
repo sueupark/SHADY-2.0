@@ -26,7 +26,8 @@ COPY reports/crosswalk/metrics/*.json ./reports/crosswalk/metrics/
 COPY reports/energy-coverage/metrics/comparison.json ./reports/energy-coverage/metrics/
 COPY reports/energy/figures/placement.png ./reports/energy/figures/
 COPY --from=frontend /ui/crosswalk-dist ./dashboard/crosswalk-dist
+RUN touch models/demo-tracks.json && chown 10001:10001 models/demo-tracks.json
 USER 10001:10001
-RUN python -c "import cv2, lap, imageio_ffmpeg, websockets; from shady.api.crosswalk import app; from ultralytics import YOLO; YOLO('models/yolo11n.pt'); assert cv2.VideoCapture('dashboard/crosswalk-dist/demo.mp4').read()[0]; imageio_ffmpeg.get_ffmpeg_exe()"
+RUN python -c "import lap, imageio_ffmpeg, websockets; from shady.api.crosswalk import app; from shady.api.vision import build_demo_cache; imageio_ffmpeg.get_ffmpeg_exe(); build_demo_cache()"
 EXPOSE 10000
-CMD ["sh", "-c", "exec python -m uvicorn shady.api.crosswalk:app --host 0.0.0.0 --port ${PORT:-10000} --workers 1 --ws-max-size 4194304 --ws-max-queue 2 --no-access-log"]
+CMD ["sh", "-c", "exec python -m uvicorn shady.api.crosswalk:app --host 0.0.0.0 --port ${PORT:-10000} --workers 1 --ws-max-size 4194304 --ws-max-queue 2 --ws-per-message-deflate false --no-access-log"]

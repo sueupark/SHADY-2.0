@@ -19,6 +19,12 @@ SHADY_PUBLIC=1 PYTHONPATH=src python /path/to/scripts/check_render.py
 SHADY_PUBLIC=1 PYTHONPATH=src python /path/to/scripts/check_render_vision.py
 ```
 
+## Detection performance
+
+The Docker build runs YOLO11n and ByteTrack on every demo frame. The hosted demo reuses those detections only when the video, model, confidence and IoU match. The interface labels this mode “Cached demo”. Other settings, uploads and webcams use fresh detections. No uploaded footage is cached. The local app continues to analyse the demo live.
+
+To exercise the cache comparison in the extracted package, run `SHADY_PUBLIC=1 PYTHONPATH=src python -c "from shady.api.vision import build_demo_cache; build_demo_cache()"` before the vision check.
+
 ## Runtime limits
 
 The Blueprint retains the free plan. Its 512 MB memory and 0.1 CPU can be insufficient for PyTorch, tracking and encoding. Use a larger CPU instance if the process is killed or processing is too slow. Apple MPS remains available on compatible local Macs.

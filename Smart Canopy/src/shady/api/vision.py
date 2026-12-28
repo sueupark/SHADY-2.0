@@ -3,6 +3,8 @@ import asyncio
 import csv
 import errno
 import logging
+import json
+from dataclasses import asdict
 import io
 import math
 import os
@@ -14,7 +16,8 @@ from tempfile import TemporaryDirectory
 from fastapi import HTTPException, APIRouter, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 from typing import Literal
-from shady.perception.detector import YoloPersonTracker
+from shady.perception.detector import YoloPersonTracker, sha256_file
+from shady.perception.types import RawDetection
 from shady.perception.evaluate import score_detections
 
 HOSTED = os.getenv("SHADY_PUBLIC") == "1" or os.getenv("RENDER") == "true"
@@ -25,6 +28,7 @@ weights = Path(__file__).resolve().parents[3] / "models/yolo11n.pt"
 
 class Settings(BaseModel):
     camera: bool
+    demo: bool = False
     device: Literal["auto", "cpu", "mps"]
     confidence: float = Field(ge=.01, le=1)
     iou: float = Field(ge=.01, le=1)
@@ -91,10 +95,58 @@ def load_tracker(settings):
     return YoloPersonTracker(weights, settings.confidence, settings.iou, device)
 
 
-def annotate(frame, tracker, motion, t, index, rows):
+DEMO = weights.parents[1] / "dashboard/crosswalk-dist/demo.mp4"
+CACHE = weights.parent / "demo-tracks.json"
+
+
+def demo_key(settings):
+    return [sha256_file(DEMO), sha256_file(weights), settings.confidence, settings.iou]
+
+
+def build_demo_cache():
+    """Run once per Docker build, using the same complete tracking pass as uploads."""
+    import cv2
+    settings = Settings(camera=False, demo=True, confidence=.25, iou=.5, device="cpu")
+    tracker = load_tracker(settings)
+    cap = cv2.VideoCapture(str(DEMO), cv2.CAP_FFMPEG)
+    frames = []
+    try:
+        while True:
+            ok, frame = cap.read()
+            if not ok:
+                break
+            frames.append([asdict(p) for p in tracker.track(frame)])
+        if not frames or len(frames) != int(cap.get(cv2.CAP_PROP_FRAME_COUNT)):
+            raise RuntimeError("Incomplete demo decode")
+    finally:
+        cap.release()
+    CACHE.write_text(json.dumps({"key": demo_key(settings), "frames": frames}))
+
+
+def cached_demo(settings):
+    if settings.device == "mps" or not CACHE.is_file():
+        return None
+    cache = json.loads(CACHE.read_text())
+    if cache["key"] == demo_key(settings):
+        return cache["frames"]
+    return None
+
+
+def detect_next(cap, tracker, cached, index):
+    ok, frame = cap.read()
+    if not ok:
+        return None, None
+    if frame.size > 4096*2160*3:
+        raise ValueError("Use a valid video up to 4K.")
+    people = (tracker.track(frame) if cached is None else
+              [RawDetection(**p) for p in cached[index]])
+    return frame, people
+
+
+def annotate(frame, people, motion, t, index, rows):
     import cv2
     counts = {"Waiting": 0, "Moving": 0, "Tracking": 0, "Detecting": 0}
-    for p in tracker.track(frame):
+    for p in people:
         state = motion.classify(p, t)
         counts[state] += 1
         rows.writerow([index, p.x1, p.y1, p.x2, p.y2, p.confidence, p.track_id, state])
@@ -149,11 +201,14 @@ async def receive(method):
 async def run(ws, folder, settings):
     import cv2
     import numpy as np
-    tracker = await asyncio.to_thread(load_tracker, settings)
     camera = settings.camera
-    await ws.send_json({"ready": tracker.device})
-    source = folder / "input.mp4"
-    if not camera:
+    demo = HOSTED and settings.demo and not camera
+    cached = await asyncio.to_thread(cached_demo, settings) if demo else None
+    tracker = None if cached is not None else await asyncio.to_thread(load_tracker, settings)
+    await ws.send_json({"ready": "cpu", "cached": True} if cached is not None
+                       else {"ready": tracker.device})
+    source = DEMO if demo else folder / "input.mp4"
+    if not camera and not demo:
         with source.open("wb") as out:
             while chunk := await receive(ws.receive_bytes):
                 if out.tell()+len(chunk) > 100*1024**2:
@@ -181,6 +236,9 @@ async def run(ws, folder, settings):
         with data.open("w") as handle:
             rows = csv.writer(handle)
             rows.writerow("frame_index x1 y1 x2 y2 confidence track_id state".split())
+            # One frame of lookahead overlaps inference with the browser round trip.
+            # Commit rows and video only after the preceding frame is acknowledged.
+            pending = None
             while True:
                 if camera:
                     chunk = await receive(ws.receive_bytes)
@@ -191,12 +249,17 @@ async def run(ws, folder, settings):
                     frame = cv2.imdecode(np.frombuffer(chunk, np.uint8), 1)
                     t = time.monotonic()-start
                 else:
-                    ok, frame = await asyncio.to_thread(cap.read)
-                    if not ok:
+                    if pending is None:
+                        pending = await asyncio.to_thread(detect_next, cap, tracker, cached, index)
+                    frame, people = pending
+                    pending = None
+                    if frame is None:
                         break
                     t = index/fps
                 if frame is None or frame.size > 4096*2160*3:
                     raise ValueError("Use a valid video up to 4K.")
+                if camera:
+                    people = await asyncio.to_thread(tracker.track, frame)
                 if writer is None:
                     if HOSTED:
                         writer = HostedWriter(output, fps, frame.shape[1::-1])
@@ -204,12 +267,14 @@ async def run(ws, folder, settings):
                         writer = cv2.VideoWriter(str(output), cv2.VideoWriter_fourcc(*"avc1"), fps, frame.shape[1::-1])
                         if not writer.isOpened():
                             raise ValueError("H.264 encoding is unavailable in this OpenCV build.")
-                counts, jpeg = await asyncio.to_thread(annotate, frame, tracker, motion, t, index, rows)
+                counts, jpeg = await asyncio.to_thread(annotate, frame, people, motion, t, index, rows)
                 await asyncio.to_thread(writer.write, frame)
                 await ws.send_json({"counts": counts, "frame": index, "seconds": t})
                 await ws.send_bytes(jpeg)
                 index += 1
                 if not camera:
+                    if HOSTED:
+                        pending = await asyncio.to_thread(detect_next, cap, tracker, cached, index)
                     if await receive(ws.receive_text) == "stop":
                         break
                 if (output.exists() and output.stat().st_size > 150*1024**2) or index >= 18000:

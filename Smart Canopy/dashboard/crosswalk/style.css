@@ -620,3 +620,4 @@ footer {
 .simulationGroup > .categoryHeading { margin-bottom: 18px; }
 .simulationGroup > section:last-child { margin-bottom: 0; }
 .simulationGroup section { background: #f8fafc; }
+.visionActions .speedNote { display:inline-block; margin-inline-start:12px; font-size:12px; font-weight:400; }
