@@ -1,0 +1,175 @@
+"""Local-only video sessions. Keep the tracker and temporary media per run."""
+import asyncio
+import csv
+import math
+import time
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel, Field
+from typing import Literal
+from shady.perception.detector import YoloPersonTracker
+from shady.perception.evaluate import score_detections
+
+router = APIRouter()
+busy = asyncio.Lock()  # ByteTrack resets a process-wide ID counter on startup.
+weights = Path(__file__).resolve().parents[3] / "models/yolo11n.pt"
+
+
+class Settings(BaseModel):
+    camera: bool
+    device: Literal["auto", "cpu", "mps"]
+    confidence: float = Field(ge=.01, le=1)
+    iou: float = Field(ge=.01, le=1)
+    labels: str = Field(default="", max_length=4_000_000)
+
+
+class Motion:
+    def __init__(self):
+        self.anchors = {}
+
+    def classify(self, person, now):
+        key = person.track_id
+        if key is None:
+            return "Detecting"
+        x, y = person.foot_point
+        ax, ay, start, last = self.anchors.get(key, (x, y, now, now))
+        fresh = key not in self.anchors or now - last > 1
+        if fresh or math.hypot(ax-x, ay-y) > max(5, .12*(person.y2-person.y1)):
+            ax, ay, start = x, y, now
+        self.anchors[key] = ax, ay, start, now
+        return "Waiting" if now-start >= 2 else "Moving" if not fresh else "Tracking"
+
+
+def load_tracker(settings):
+    import torch
+    device = settings.device
+    if device == "auto":
+        device = "mps" if torch.backends.mps.is_available() else "cpu"
+    if device == "mps" and not torch.backends.mps.is_available():
+        raise ValueError("MPS is unavailable. Choose CPU.")
+    if not weights.exists():
+        raise ValueError("Install yolo11n.pt in models/ first.")
+    return YoloPersonTracker(weights, settings.confidence, settings.iou, device)
+
+
+def annotate(frame, tracker, motion, t, index, rows):
+    import cv2
+    counts = {"Waiting": 0, "Moving": 0, "Tracking": 0, "Detecting": 0}
+    for p in tracker.track(frame):
+        state = motion.classify(p, t)
+        counts[state] += 1
+        rows.writerow([index, p.x1, p.y1, p.x2, p.y2, p.confidence, p.track_id, state])
+        x, y, right, bottom = map(round, (p.x1, p.y1, p.x2, p.y2))
+        color = (225, 87, 30) if state == "Waiting" else (107, 118, 0) if state == "Moving" else (84, 65, 51)
+        label = f"#{p.track_id or '?'} {state} {p.confidence:.0%}"
+        scale = max(.45, frame.shape[1]/2200)
+        (w, h), base = cv2.getTextSize(label, 0, scale, 1)
+        left = max(0, min(x, frame.shape[1]-w-10))
+        top = max(0, y-h-base-8)
+        cv2.rectangle(frame, (x, y), (right, bottom), color, 2)
+        cv2.rectangle(frame, (left, top), (left+w+10, top+h+base+8), color, -1)
+        cv2.putText(frame, label, (left+5, top+h+4), 0, scale, (255,255,255), 1, cv2.LINE_AA)
+    return counts, cv2.imencode(".jpg", frame, [1, 82])[1].tobytes()
+
+
+async def run(ws, folder, settings):
+    import cv2
+    import numpy as np
+    tracker = await asyncio.to_thread(load_tracker, settings)
+    camera = settings.camera
+    await ws.send_json({"ready": tracker.device})
+    source = folder / "input.mp4"
+    if not camera:
+        with source.open("wb") as out:
+            while chunk := await ws.receive_bytes():
+                if out.tell()+len(chunk) > 100*1024**2:
+                    raise ValueError("Choose a clip under 100 MB.")
+                out.write(chunk)
+    cap = None if camera else cv2.VideoCapture(str(source), cv2.CAP_FFMPEG)
+    writer = None
+    output = folder / "tracked.mp4"
+    data = folder / "tracks.csv"
+    motion = Motion()
+    index = 0
+    start = time.monotonic()
+    try:
+        fps = 10 if camera else cap.get(cv2.CAP_PROP_FPS)
+        if not 0 < fps <= 120:
+            raise ValueError("Cannot read this video. Try an H.264 MP4.")
+        with data.open("w") as handle:
+            rows = csv.writer(handle)
+            rows.writerow("frame_index x1 y1 x2 y2 confidence track_id state".split())
+            while True:
+                if camera:
+                    chunk = await ws.receive_bytes()
+                    if not chunk:
+                        break
+                    frame = cv2.imdecode(np.frombuffer(chunk, np.uint8), 1)
+                    t = time.monotonic()-start
+                else:
+                    ok, frame = await asyncio.to_thread(cap.read)
+                    if not ok:
+                        break
+                    t = index/fps
+                if frame is None or frame.size > 4096*2160*3:
+                    raise ValueError("Use a valid video up to 4K.")
+                if writer is None:
+                    writer = cv2.VideoWriter(str(output), cv2.VideoWriter_fourcc(*"avc1"), fps, frame.shape[1::-1])
+                    if not writer.isOpened():
+                        raise ValueError("H.264 encoding is unavailable in this OpenCV build.")
+                counts, jpeg = await asyncio.to_thread(annotate, frame, tracker, motion, t, index, rows)
+                await asyncio.to_thread(writer.write, frame)
+                await ws.send_json({"counts": counts, "frame": index, "seconds": t})
+                await ws.send_bytes(jpeg)
+                index += 1
+                if not camera:
+                    if await ws.receive_text() == "stop":
+                        break
+                if output.stat().st_size > 150*1024**2 or index >= 18000:
+                    break
+    finally:
+        if cap is not None:
+            cap.release()
+        if writer is not None:
+            writer.release()
+    if not index:
+        raise ValueError("No frames decoded.")
+    if settings.labels and not camera:
+        labels = folder / "labels.csv"
+        labels.write_text(settings.labels.lstrip("\ufeff"))
+        try:
+            metrics = score_detections(data, labels)
+            await ws.send_json({"metrics": {k: metrics[k] for k in ("precision","recall","f1","mean_matched_iou","frames")}})
+        except (ValueError, TypeError, KeyError):
+            await ws.send_json({"warning": "Check the label CSV format."})
+    for path in (data, output):
+        await ws.send_json({"file": path.name})
+        with path.open("rb") as handle:
+            while chunk := handle.read(512*1024):
+                await ws.send_bytes(chunk)
+        await ws.send_json({"complete": path.name})
+
+
+@router.websocket("/api/vision")
+async def vision(ws: WebSocket):
+    host = ws.headers.get("host", "")
+    if ws.headers.get("origin") != "http://"+host or host.split(":")[0] not in ("localhost","127.0.0.1"):
+        await ws.close()
+        return
+    await ws.accept()
+    try:
+        if busy.locked():
+            raise ValueError("Another video is running. Stop it before starting a new one.")
+        async with busy:
+            settings = Settings(**await ws.receive_json())
+            with TemporaryDirectory() as folder:
+                await run(ws, Path(folder), settings)
+    except WebSocketDisconnect:
+        return
+    except ValueError as exc:
+        await ws.send_json({"error": str(exc)[:240]})
+    except Exception:
+        await ws.send_json({"error": "Video processing failed. Try CPU and an H.264 MP4."})
+    await ws.close()

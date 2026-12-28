@@ -436,6 +436,9 @@ def retrain_demos():
 
 
 app = FastAPI(lifespan=lifespan, openapi_url=None if PUBLIC else "/openapi.json")
+if not PUBLIC:
+    from shady.api.vision import router
+    app.include_router(router)
 lock = Lock()
 
 

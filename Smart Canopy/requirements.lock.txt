@@ -51,3 +51,6 @@ ultralytics-platform==0.2.21
 ultralytics-thop==2.2.6
 urllib3==2.8.1
 uvicorn==0.34.3
+
+lap==0.5.14
+websockets==17.4

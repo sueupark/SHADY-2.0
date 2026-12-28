@@ -1,3 +1,4 @@
+import { Vision } from "./Vision";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Chart } from "./Chart";
@@ -553,6 +554,7 @@ function App() {
         )}
         {tab === 1 && (
           <>
+            {!status.public_demo && <Vision />}
             <div className="split">
               <article>{spatial}</article>
               <aside>

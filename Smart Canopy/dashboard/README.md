@@ -22,3 +22,13 @@ Changing scenarios preserves the canopy position and recent demand. **Reset** cl
 **Save correction** records your preferred extension even if a safety check limits movement. Only explicit corrections count as training feedback. The strategy comparison shows saved experiment results, so changing sliders does not update it.
 
 To replay [recorded tracks](../data/README.md), start the server with `SHADY_RUN=logs/crossing make serve` and select replay. Weather, signals and canopy movement remain simulated.
+
+## Track pedestrians in video
+
+Open **Perception → Computer vision** on localhost. Choose a clip, set the data origin, confidence and IoU, then select **Run detection**. For live video, select **Webcam** and **Start webcam**. Auto selects Apple MPS when PyTorch reports it available and otherwise uses CPU. Put the Ultralytics YOLO11n checkpoint at `models/yolo11n.pt` on a fresh checkout. The checkpoint is excluded from Git.
+
+Use a fixed camera. ByteTrack assigns IDs, and the app estimates waiting when a person's foot position stays within 12% of their box height (at least five pixels) for two seconds. Camera motion, occlusion and ID changes can affect these estimates. They do not establish intent.
+
+Choose a video up to 100 MB. Processing can run slower than playback. Finish saves the processed portion. Download the silent MP4 and track CSV before leaving the tab. The webcam export uses 10 fps. Runs stop at 18,000 frames or approximately 150 MB of encoded video. Temporary files are removed when the session ends.
+
+To evaluate detections, attach ground truth after choosing a video and before running detection. Use zero-based CSV columns `frame_index,x1,y1,x2,y2` with one row per person. For a labeled empty frame leave all four coordinates blank. Scores use labeled frames only and a fixed 0.50 IoU match threshold. The IoU slider controls detection suppression separately.
